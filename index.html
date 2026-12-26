@@ -330,8 +330,8 @@ localStorage.setItem("dreamAccent",$("themeAccent").value);localStorage.setItem(
 const favLine=localStorage.getItem("favoritePersonLine")||"";
 const hasMedia=(()=>{const w=$("welcomeVideoFile");if(w&&w.files&&w.files[0])return true;for(let i=0;i<4;i++){const a=$("a"+i);if(a&&a.files&&a.files[0])return true;const pp=$("p"+i);if(pp&&pp.files&&pp.files.length)return true}return false})();
 let mediaFailures=0;
-if(hasMedia){setSaveStatus("Connecting to Firebase Storage…");for(let wi=0;typeof window.uploadMediaFile!=="function"&&wi<16;wi++)await new Promise(r=>setTimeout(r,250))}
-const uploadToCloud=async(file,path,label)=>{if(typeof window.uploadMediaFile!=="function")throw new Error("Firebase Storage is not ready yet.");setSaveStatus("Uploading "+label+"… 0%");return await window.uploadMediaFile(file,path,pct=>setSaveStatus("Uploading "+label+"… "+pct+"%"))};
+if(hasMedia){setSaveStatus("Connecting to Cloudinary…");for(let wi=0;typeof window.uploadMediaFile!=="function"&&wi<16;wi++)await new Promise(r=>setTimeout(r,250))}
+const uploadToCloud=async(file,path,label)=>{if(typeof window.uploadMediaFile!=="function")throw new Error("Cloudinary upload is not ready yet.");setSaveStatus("Uploading "+label+"… 0%");return await window.uploadMediaFile(file,path,pct=>setSaveStatus("Uploading "+label+"… "+pct+"%"))};
 const welcomeFile=$("welcomeVideoFile")?$("welcomeVideoFile").files[0]:null;
 if(welcomeFile){await put("videos","welcome",welcomeFile);try{cloudMedia.welcomeVideo=await uploadToCloud(welcomeFile,"media/video/welcome"+mediaExt(welcomeFile),"welcome video")}catch(e){console.error("Welcome video upload failed:",e);mediaFailures++}}
 for(let i=0;i<4;i++){slides[i]=[$("t"+i).value||defaults[i][0],$("m"+i).value||defaults[i][1]];const aFile=$("a"+i)?$("a"+i).files[0]:null;if(aFile){await put("audio","a"+i,aFile);try{cloudMedia.audio[i]=await uploadToCloud(aFile,"media/audio/slide"+i+mediaExt(aFile),"slide "+(i+1)+" music")}catch(e){console.error("Audio upload failed:",e);mediaFailures++}}if(i>=2){const pFiles=$("p"+i)?Array.from($("p"+i).files||[]):[];if(pFiles.length){await put("photos","p"+i,pFiles);try{const urls=[];for(let k=0;k<pFiles.length;k++)urls.push(await uploadToCloud(pFiles[k],"media/photos/slide"+i+"-"+k+mediaExt(pFiles[k]),"slide "+(i+1)+" photo "+(k+1)));cloudMedia.photos[i]=urls}catch(e){console.error("Photo upload failed:",e);mediaFailures++}}}}
@@ -339,7 +339,7 @@ letter=$("letterEdit").value||defaultLetter;localStorage.setItem("dreamSlides",J
 setSaveStatus("Saving settings…");
 let cloudOk=false;for(let w=0;typeof window.cloudSave==="undefined"&&w<16;w++)await new Promise(r=>setTimeout(r,250));if(window.cloudSave){try{await window.cloudSave({occasionName,occasionTag,visitorPassword,adminPassword,slides,letter,accent:$("themeAccent").value,bg:$("themeBg").value,favoritePersonLine:favLine,media:cloudMedia});cloudOk=true}catch(err){console.error("Cloud sync failed:",err);window.cloudSyncError=err?.message||String(err)}} $("editor").classList.remove("open");render();
 if(cloudOk&&mediaFailures===0)alert("Saved and synced to all devices! ✨ (text, music, photos and video included)");
-else if(cloudOk)alert("Settings synced, but "+mediaFailures+" media file(s) failed to upload. Please check your Firebase Storage rules (allow read, write) and try again.");
+else if(cloudOk)alert("Settings synced, but "+mediaFailures+" media file(s) failed to upload. Please check your Cloudinary upload preset (must be Unsigned mode, named specialday) and try again.");
 else if(window.cloudSave)alert("Saved on this device, but cloud sync failed. Check your Firebase Firestore rules (they must allow read and write) and your internet connection.");
 else alert("Saved on this device only. Firebase is not connected. See the setup notes to enable cloud sync.");
 }catch(e){console.error("Save failed:",e);alert("Save failed: "+(e?.message||"Unknown error"))}finally{window.__saving=false;setSaveStatus("")}}
@@ -372,22 +372,16 @@ size();frame();addEventListener("resize",()=>{size();if(reduced)frame()});
   Without these rules, Firestore blocks every read/write and admin changes
   will only save on that one device (you will see "☁ Offline" on the badge).
 
-  MEDIA SYNC via Firebase Storage:
-  Music, photos and the welcome video are uploaded to Firebase Storage under
-  /media/** and their URLs are saved in Firestore, so admin changes appear on
-  every device. Enable Storage in the Firebase Console (Storage, Get started)
-  and paste these rules (Storage, Rules, Publish):
-
-  service firebase.storage {
-    match /b/{bucket}/o {
-      match /media/{allPaths=**} { allow read, write: if true; }
-    }
-  }
+  MEDIA SYNC via Cloudinary (free plan, no card needed):
+  Music, photos and the welcome video are uploaded to Cloudinary using an
+  UNSIGNED upload preset named "specialday" on cloud "xz5q6qyb", and their
+  URLs are saved in Firestore, so admin changes appear on every device.
+  Create the preset in Cloudinary Console: Settings, Upload, Upload presets,
+  Add upload preset, name "specialday", Signing Mode = Unsigned, Save.
 -->
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-app.js";
 import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-firestore.js";
-import { getStorage, ref, uploadBytesResumable, getDownloadURL } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-storage.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyBQ5v7lHCmL0Xq0WIA7p3cHIiJ847sPOcU",
@@ -422,7 +416,6 @@ const unpackSlides = value => {
   try {
   const app = initializeApp(firebaseConfig);
   const db = getFirestore(app);
-  const storage = getStorage(app);
   const ref = doc(db, "siteConfig", "main");
 
   const normalizeMedia = m => ({
@@ -457,20 +450,32 @@ const unpackSlides = value => {
     return true;
   };
 
-  // Upload a media file (audio / photo / video) to Firebase Storage, return its public URL.
+  // Upload a media file (audio / photo / video) to Cloudinary (unsigned preset), return its public URL.
   window.uploadMediaFile = (file, path, onProgress) => new Promise((resolve, reject) => {
-    const r = ref(storage, path);
-    const task = uploadBytesResumable(r, file);
-    task.on("state_changed", snap => {
-      if (onProgress && snap.totalBytes) onProgress(Math.round(snap.bytesTransferred / snap.totalBytes * 100));
-    }, err => {
-      console.error("Storage upload failed:", err);
-      setCloudStatus("error", err.message || String(err));
-      reject(err);
-    }, async () => {
-      try { resolve(await getDownloadURL(task.snapshot.ref)); }
-      catch (err) { setCloudStatus("error", err.message || String(err)); reject(err); }
-    });
+    const CLOUD_NAME = "xz5q6qyb";
+    const UPLOAD_PRESET = "specialday";
+    const fd = new FormData();
+    fd.append("file", file);
+    fd.append("upload_preset", UPLOAD_PRESET);
+    const clean = String(path || "media/file").replace(/\.[a-z0-9]+$/i, "");
+    const parts = clean.split("/");
+    const publicId = parts.pop();
+    if (parts.length) fd.append("folder", parts.join("/"));
+    if (publicId) fd.append("public_id", publicId);
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", "https://api.cloudinary.com/v1_1/" + CLOUD_NAME + "/auto/upload");
+    xhr.upload.onprogress = e => { if (onProgress && e.lengthComputable) onProgress(Math.round(e.loaded / e.total * 100)); };
+    xhr.onload = () => {
+      try {
+        const res = JSON.parse(xhr.responseText || "{}");
+        if (xhr.status >= 200 && xhr.status < 300 && res.secure_url) { resolve(res.secure_url); return; }
+        const msg = (res.error && res.error.message) || ("Upload failed (HTTP " + xhr.status + ")");
+        setCloudStatus("error", msg);
+        reject(new Error(msg));
+      } catch (e) { reject(e); }
+    };
+    xhr.onerror = () => { const err = new Error("Network error during upload"); setCloudStatus("error", err.message); reject(err); };
+    xhr.send(fd);
   });
 
   let lastApplied = "";
@@ -513,5 +518,5 @@ const unpackSlides = value => {
 }
 </script>
 <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
-</body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6fea3587886bb0b',t:'MTc5ODI3MjkzMA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6fea3587886bb0b',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
