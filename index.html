@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#5b247a">
 <title>Special Day Magic ✨</title>
 <style>
-:root{--pink:#fff0a8;--lav:#ffd0ef;--muted:#fff0fa;--deep:#35105f;--accent:#ff4fa3;--custom-bg:#35105f}
+:root{--pink:#fff0a8;--lav:#ffd0ef;--muted:#fff0fa;--deep:#35105f;--accent:#ff4fa3;--custom-bg:#8a4b9e}
 *{box-sizing:border-box}
 html,body{margin:0;min-height:100%;font-family:Georgia,"Times New Roman",serif;color:white}
 body{min-height:100vh;overflow-x:hidden;background:radial-gradient(ellipse at 12% 12%,#ff9bce 0%,transparent 32%),radial-gradient(ellipse at 88% 18%,#8b8cff 0%,transparent 34%),radial-gradient(ellipse at 50% 105%,#ffbd76 0%,#8a3b91 35%,var(--custom-bg) 72%,#180b35 100%);background-attachment:fixed}
@@ -36,7 +36,7 @@ button.secondary{background:#ffffff0c;box-shadow:none;border-color:#ffffff38}
 .secret{border:1px dashed #ffd4ed9c;border-radius:15px;color:#ffe2f3;background:linear-gradient(135deg,#ff6eb522,#9d7aff22);min-height:62px;width:100%;font:13px Arial}
 .secret.found{border-style:solid;background:#ffffff15}
 .revealed-item{margin:8px 0;padding:9px 12px;border:1px solid #ffffff1f;border-radius:12px;background:#ffffff09;color:#ffe4f3}
-.gate{position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:radial-gradient(ellipse at 15% 20%,#ff78bb,#7b4bce 42%,#211044 100%);padding:20px}
+.gate{position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:radial-gradient(ellipse at 15% 20%,#ff78bb,#7b4bce 42%,var(--custom-bg) 100%);padding:20px}
 .gatebox{width:min(430px,100%);text-align:center;padding:34px 25px 29px;border:1px solid #ffffff3d;border-radius:28px;background:#ffffff10;backdrop-filter:blur(18px);box-shadow:0 25px 80px #0008}
 input,textarea{background:#0d0d27;color:white;border:1px solid #ffffff42;border-radius:13px;padding:13px;width:100%;font:15px Arial}
 .gatebox input{margin:8px 0 12px;text-align:center;letter-spacing:.18em}
@@ -120,7 +120,7 @@ input,textarea{background:#0d0d27;color:white;border:1px solid #ffffff42;border-
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition:none!important}}
 
 /* Dream-sky update: let the sky remain visible through the glass */
-body{background:linear-gradient(180deg,#101b48 0%,#263d78 42%,#76528e 78%,#d58aa9 115%);background-attachment:fixed}
+body{background:linear-gradient(180deg,#101b48 0%,#263d78 42%,#76528e 78%,var(--custom-bg) 115%);background-attachment:fixed}
 .panel{background:rgba(255,255,255,.055);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);border-color:rgba(255,255,255,.32);box-shadow:0 22px 70px rgba(5,8,35,.28),inset 0 1px 0 rgba(255,255,255,.24)}
 .gate{animation:gateFadeIn .8s ease both}.gate.gate-leave{animation:gateLeave .85s ease forwards}
 @keyframes gateFadeIn{from{opacity:0}to{opacity:1}}@keyframes gateLeave{to{opacity:0;transform:scale(1.06);filter:blur(12px)}}
@@ -165,13 +165,13 @@ body{background:linear-gradient(180deg,#101b48 0%,#263d78 42%,#76528e 78%,#d58aa
 <label for="occasionTag">Small heading shown above each slide</label><input id="occasionTag" placeholder="A little journey for you">
 <label for="visitorPassEdit">Visitor unlock password</label><input id="visitorPassEdit" placeholder="Set visitor password">
 <label for="adminPassEdit">Admin Panel PIN (default 2468)</label><input id="adminPassEdit" placeholder="Set a new admin PIN">
-<label for="savedFavoriteLine">💌 Line sent by your special person (saved on this device)</label>
+<label for="savedFavoriteLine">💌 Line sent by your special person (auto-syncs here)</label>
 <textarea id="savedFavoriteLine" readonly style="min-height:90px" placeholder="No line has been sent yet."></textarea>
 <label for="welcomeVideoFile">🎬 Welcome video (plays after the visitor enters the password)</label>
 <input id="welcomeVideoFile" type="file" accept="video/*">
 <p class="small">Choose an MP4 or another browser-supported video. It starts muted automatically; the visitor can turn sound on in the video controls. It uploads to Cloudinary (free) and plays on every device.</p>
 <label for="themeAccent">Button / highlight colour</label><input id="themeAccent" type="color" value="#ff4fa3">
-<label for="themeBg">Background base colour</label><input id="themeBg" type="color" value="#35105f">
+<label for="themeBg">Background base colour</label><input id="themeBg" type="color" value="#8a4b9e">
 <h3 style="margin:20px 0 4px;color:#ffe1f1;font-weight:normal">✨ Website texts — everything below is editable</h3>
 <p class="small">Gate screen, buttons, task card, gift box and all wording on the page. Changes sync to all devices.</p>
 <label for="xGateEyebrow">Gate top small text</label><input id="xGateEyebrow">
@@ -280,7 +280,7 @@ window.applyCloudConfigToPage = function(data) {
       if (typeof applySiteTexts === "function") applySiteTexts();
     }
     document.documentElement.style.setProperty("--accent", data.accent || "#ff4fa3");
-    document.documentElement.style.setProperty("--custom-bg", data.bg || "#35105f");
+    document.documentElement.style.setProperty("--custom-bg", data.bg || "#8a4b9e");
     // Refresh admin fields from cloud without overwriting fields the admin is editing.
     if (typeof refreshFieldsFromCloud === "function") refreshFieldsFromCloud();
     const editorOpen = document.getElementById("editor")?.classList.contains("open");
@@ -290,7 +290,7 @@ window.applyCloudConfigToPage = function(data) {
   }
 };
 
-function submitFavoriteLine(){if(!unlocked)return;const field=$("favoriteLine"),line=field.value.trim();if(!line){$("taskThanks").textContent="Please write your line before sending. 💗";field.focus();return}if(line.length<2){$("taskThanks").textContent="Write at least 2 characters first 💗";field.focus();return}localStorage.setItem("favoritePersonLine",line);$("savedFavoriteLine").value=line;lineSent=true;field.disabled=true;$("sendLine").disabled=true;$("sendLine").textContent="Added with love ✓";$("taskThanks").textContent="Your line has been added. Now you can continue! ✨";$("next").disabled=false;confettiBurst(24);magic()}
+function submitFavoriteLine(){if(!unlocked)return;const field=$("favoriteLine"),line=field.value.trim();if(!line){$("taskThanks").textContent="Please write your line before sending. 💗";field.focus();return}if(line.length<2){$("taskThanks").textContent="Write at least 2 characters first 💗";field.focus();return}localStorage.setItem("favoritePersonLine",line);$("savedFavoriteLine").value=line;(function(){let tries=0;const push=()=>{if(window.cloudFavorite){window.cloudFavorite(line);return}if(tries++<20)setTimeout(push,250)};push()})();lineSent=true;field.disabled=true;$("sendLine").disabled=true;$("sendLine").textContent="Added with love ✓";$("taskThanks").textContent="Your line has been added. Now you can continue! ✨";$("next").disabled=false;confettiBurst(24);magic()}
 function magic(){for(let i=0;i<18;i++){let e=document.createElement("span");e.textContent=["✧","✨","✦","♡","❀"][i%5];e.style.cssText=`position:fixed;z-index:50;left:${40+Math.random()*20}%;top:${35+Math.random()*30}%;font-size:22px;pointer-events:none;animation:pop 1.8s forwards`;document.body.append(e);setTimeout(()=>e.remove(),1900)}}
 const style=document.createElement("style");style.textContent="@keyframes pop{to{transform:translate("+ "100px,-130px) rotate(220deg) scale(1.5);opacity:0}}";document.head.append(style);
 async function album(){clearInterval(timer);photoUrls.forEach(u=>{if(u&&String(u).indexOf("blob:")===0)URL.revokeObjectURL(u)});photoUrls=[];$("album").classList.toggle("show",step===2&&opened);if(step!==2||!opened)return;
@@ -370,7 +370,7 @@ function refreshFieldsFromCloud(){
   setIfClean("occasionName",occasionName);setIfClean("occasionTag",occasionTag);
   setIfClean("visitorPassEdit",visitorPassword);setIfClean("adminPassEdit",adminPassword);
   setIfClean("themeAccent",localStorage.getItem("dreamAccent")||"#ff4fa3");
-  setIfClean("themeBg",localStorage.getItem("dreamBg")||"#35105f");
+  setIfClean("themeBg",localStorage.getItem("dreamBg")||"#8a4b9e");
   setIfClean("savedFavoriteLine",localStorage.getItem("favoritePersonLine")||"");
   setIfClean("letterEdit",letter);
   setIfClean("xGateEyebrow",siteTexts.gateEyebrow);setIfClean("xGateTitle",siteTexts.gateTitle);setIfClean("xGateSub",siteTexts.gateSub);setIfClean("xUnlockBtn",siteTexts.unlockBtn);setIfClean("xPassPlaceholder",siteTexts.passPlaceholder);setIfClean("xRibbon",siteTexts.ribbon);setIfClean("xTaskIcon",siteTexts.taskIcon);setIfClean("xTaskPrompt",siteTexts.taskPrompt);setIfClean("xFavPlaceholder",siteTexts.favPlaceholder);setIfClean("xSendBtn",siteTexts.sendBtn);setIfClean("xGiftIcon",siteTexts.giftIcon);setIfClean("xGiftHint",siteTexts.giftHint);setIfClean("xGiftReveal",siteTexts.giftReveal);setIfClean("xLetterBtn",siteTexts.letterBtn);setIfClean("xHint",siteTexts.hint);
@@ -378,7 +378,7 @@ function refreshFieldsFromCloud(){
 }
 function buildFields(){
 $("occasionName").value=occasionName;$("occasionTag").value=occasionTag;$("visitorPassEdit").value=visitorPassword;$("adminPassEdit").value=adminPassword;$("savedFavoriteLine").value=localStorage.getItem("favoritePersonLine")||"";$("welcomeVideoFile").value="";
-$("themeAccent").value=localStorage.getItem("dreamAccent")||"#ff4fa3";$("themeBg").value=localStorage.getItem("dreamBg")||"#35105f";
+$("themeAccent").value=localStorage.getItem("dreamAccent")||"#ff4fa3";$("themeBg").value=localStorage.getItem("dreamBg")||"#8a4b9e";
 const setX=(id,v)=>{const el=$(id);if(el)el.value=v||""};
 setX("xGateEyebrow",siteTexts.gateEyebrow);setX("xGateTitle",siteTexts.gateTitle);setX("xGateSub",siteTexts.gateSub);setX("xUnlockBtn",siteTexts.unlockBtn);setX("xPassPlaceholder",siteTexts.passPlaceholder);setX("xRibbon",siteTexts.ribbon);setX("xTaskIcon",siteTexts.taskIcon);setX("xTaskPrompt",siteTexts.taskPrompt);setX("xFavPlaceholder",siteTexts.favPlaceholder);setX("xSendBtn",siteTexts.sendBtn);setX("xGiftIcon",siteTexts.giftIcon);setX("xGiftHint",siteTexts.giftHint);setX("xGiftReveal",siteTexts.giftReveal);setX("xLetterBtn",siteTexts.letterBtn);setX("xHint",siteTexts.hint);
 ["occasionName","occasionTag","visitorPassEdit","adminPassEdit","themeAccent","themeBg","savedFavoriteLine","letterEdit","xGateEyebrow","xGateTitle","xGateSub","xUnlockBtn","xPassPlaceholder","xRibbon","xTaskIcon","xTaskPrompt","xFavPlaceholder","xSendBtn","xGiftIcon","xGiftHint","xGiftReveal","xLetterBtn","xHint"].forEach(id=>{const el=$(id);if(el)delete el.dataset.dirty});initDirtyTracking();
@@ -447,7 +447,7 @@ size();frame();addEventListener("resize",()=>{size();if(reduced)frame()});
 -->
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-app.js";
-import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-firestore.js";
+import { getFirestore, doc, setDoc, updateDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyBQ5v7lHCmL0Xq0WIA7p3cHIiJ847sPOcU",
@@ -510,7 +510,7 @@ const unpackSlides = value => {
         slides,
         letter:data.letter || "",
         accent:data.accent || "#ff4fa3",
-        bg:data.bg || "#35105f",
+        bg:data.bg || "#8a4b9e",
         favoritePersonLine:data.favoritePersonLine || "",
         media:normalizeMedia(data.media),
         texts:normalizeTexts(data.texts),
@@ -552,6 +552,20 @@ const unpackSlides = value => {
     xhr.send(fd);
   });
 
+  // Push ONLY the visitor's favorite line to Firestore (partial update, never overwrites other settings).
+  window.cloudFavorite = async line => {
+    try {
+      await updateDoc(ref, { favoritePersonLine: String(line || ""), updatedAt: Date.now() });
+      setCloudStatus("ready");
+      return true;
+    } catch (err) {
+      console.error("Favorite line sync failed:", err);
+      setCloudStatus("error", err.message || String(err));
+      window.cloudSyncError = err.message || String(err);
+      return false;
+    }
+  };
+
   let lastApplied = "";
   onSnapshot(ref, snapshot => {
     setCloudStatus("ready");
@@ -565,7 +579,7 @@ const unpackSlides = value => {
       slides:unpackSlides(d.slides),
       letter:typeof d.letter === "string" ? d.letter : "",
       accent:d.accent || "#ff4fa3",
-      bg:d.bg || "#35105f",
+      bg:d.bg || "#8a4b9e",
       favoritePersonLine:d.favoritePersonLine || "",
       media:normalizeMedia(d.media),
       texts:normalizeTexts(d.texts)
@@ -593,5 +607,5 @@ const unpackSlides = value => {
 }
 </script>
 <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6fedd2eee655a4b',t:'MTc5ODI3NTI5OQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6fedd2eee655a4b',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6feea63bef15a4b',t:'MTc5ODI3NTg0MA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6feea63bef15a4b',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
