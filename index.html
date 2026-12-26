@@ -5,9 +5,6 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#5b247a">
 <title>Special Day Magic ✨</title>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <style>
 :root{--pink:#fff0a8;--lav:#ffd0ef;--muted:#fff0fa;--deep:#35105f;--accent:#ff4fa3;--custom-bg:#35105f}
 *{box-sizing:border-box}
@@ -160,12 +157,12 @@ body{background:linear-gradient(180deg,#101b48 0%,#263d78 42%,#76528e 78%,#d58aa
 <div class="music-control"><button id="musicPlay" onclick="toggleMusic()" aria-label="Play music" title="Play / pause music">▶</button><label class="volume-wrap" aria-label="Music volume"><span aria-hidden="true">♪</span><input id="volumeControl" type="range" min="0" max="1" step="0.01" value="0.65" aria-label="Music volume"></label></div>
 <audio id="audio" preload="auto" loop></audio>
 <div class="letter-modal" id="letterModal" onclick="if(event.target===this)closeLetter()"><section class="letter-card" role="dialog" aria-modal="true"><button class="modal-close" onclick="closeLetter()">×</button><div class="eyebrow">A little note from the heart</div><h2>Your Love Letter 💌</h2><div class="letter-copy" id="letterCopy"></div><button class="secondary" onclick="closeLetter()">Keep this close ✨</button></section></div>
-<div class="editor" id="editor"><div class="editbox"><h2>⚙ Your Private Admin Panel</h2><p class="small">Customise this page for any birthday, anniversary, proposal, friendship day, graduation, festival or personal milestone. Changes are saved securely to the cloud.</p>
+<div class="editor" id="editor"><div class="editbox"><h2>⚙ Your Private Admin Panel</h2><p class="small">Customise this page for any birthday, anniversary, proposal, friendship day, graduation, festival or personal milestone. Changes save on this device.</p>
 <div class="admin-settings">
 <label for="occasionName">Special occasion / event name</label><input id="occasionName" placeholder="e.g. Anniversary, Birthday, Best Friend Day">
 <label for="occasionTag">Small heading shown above each slide</label><input id="occasionTag" placeholder="A little journey for you">
 <label for="visitorPassEdit">Visitor unlock password</label><input id="visitorPassEdit" placeholder="Set visitor password">
-<p class="small">Admin access is protected by your Firebase Email/Password account.</p>
+<label for="adminPassEdit">Admin Panel PIN (default 2468)</label><input id="adminPassEdit" placeholder="Set a new admin PIN">
 <label for="savedFavoriteLine">💌 Line sent by your special person (saved on this device)</label>
 <textarea id="savedFavoriteLine" readonly style="min-height:90px" placeholder="No line has been sent yet."></textarea>
 <label for="welcomeVideoFile">🎬 Welcome video (plays after the visitor enters the password)</label>
@@ -174,7 +171,7 @@ body{background:linear-gradient(180deg,#101b48 0%,#263d78 42%,#76528e 78%,#d58aa
 <label for="themeAccent">Button / highlight colour</label><input id="themeAccent" type="color" value="#ff4fa3">
 <label for="themeBg">Background base colour</label><input id="themeBg" type="color" value="#35105f">
 </div>
-<div id="fields"></div><hr style="border:0;border-top:1px solid #ffffff25;margin:24px 0"><h2>💌 Slide 4 Love Letter</h2><label for="letterEdit">Love letter text</label><textarea id="letterEdit" style="min-height:150px"></textarea><div class="edit-actions"><button onclick="save()">Save changes</button><button class="secondary" onclick="adminLogout()">Admin logout</button><button class="secondary" onclick="toggleEditor()">Close</button></div></div></div>
+<div id="fields"></div><hr style="border:0;border-top:1px solid #ffffff25;margin:24px 0"><h2>💌 Slide 4 Love Letter</h2><label for="letterEdit">Love letter text</label><textarea id="letterEdit" style="min-height:150px"></textarea><div class="edit-actions"><button onclick="save()">Save changes</button><button class="secondary" onclick="toggleEditor()">Close</button></div></div></div>
 <script>
 const defaults=[
 ["A Little World of Magic ✨","Today is a special day, and this little universe was created to celebrate you. Let the magic begin… 💖"],
@@ -199,13 +196,7 @@ With love,
 Your secret well-wisher 💗`;
 let slides=defaults.map(x=>[...x]),step=0,unlocked=false,opened=false,found=new Set(),letter=defaultLetter;
 let db,photoUrls=[],albumIndex=0,timer=null,audioUrl=null,currentTrack=-1,musicIntent=false,lineSent=false;
-let visitorPassword="08012007",occasionName="Special Day",occasionTag="A little journey for you";
-const ADMIN_UID="bzMXgoD0tbYZrJUIlyVFKarr8iR2";
-const firebaseConfig={apiKey:"AIzaSyBQ5v7lHCmL0xQ0WIA7p3cHIiJ847sPOcU",authDomain:"special-day-magic.firebaseapp.com",projectId:"special-day-magic",storageBucket:"special-day-magic.firebasestorage.app",messagingSenderId:"190817023798",appId:"1:190817023798:web:05cc1b673a76a331bee597"};
-firebase.initializeApp(firebaseConfig);
-const auth=firebase.auth();
-const cloud=firebase.firestore();
-const cloudDoc=cloud.collection("siteConfig").doc("main");
+let visitorPassword="08012007",adminPassword="2468",occasionName="Special Day",occasionTag="A little journey for you";
 const $=id=>document.getElementById(id);
 function dbopen(){return new Promise((res,rej)=>{let r=indexedDB.open("DreamAlbumStore",1);r.onupgradeneeded=()=>{let d=r.result;if(!d.objectStoreNames.contains("audio"))d.createObjectStore("audio");if(!d.objectStoreNames.contains("photos"))d.createObjectStore("photos");if(!d.objectStoreNames.contains("videos"))d.createObjectStore("videos")};r.onsuccess=()=>{db=r.result;res()};r.onerror=()=>rej(r.error)})}
 function put(store,key,val){return new Promise((res,rej)=>{let tx=db.transaction(store,"readwrite");tx.objectStore(store).put(val,key);tx.oncomplete=res;tx.onerror=()=>rej(tx.error)})}
@@ -266,52 +257,28 @@ function unlock(){if($("pass").value===visitorPassword){unlocked=true;lineSent=f
 $("pass").addEventListener("keydown",e=>{if(e.key==="Enter")unlock()});
 function openLetter(){$("letterCopy").textContent=letter;$("letterModal").classList.add("open")}
 function closeLetter(){$("letterModal").classList.remove("open")}
-async function adminLogin(){
-  if(auth.currentUser && auth.currentUser.uid===ADMIN_UID){buildFields();$("editor").classList.add("open");return;}
-  const email=prompt("Admin email address");if(!email)return;
-  const password=prompt("Admin password");if(!password)return;
-  try{const credential=await auth.signInWithEmailAndPassword(email.trim(),password);
-    if(credential.user.uid!==ADMIN_UID){await auth.signOut();alert("This account is not authorised as the site admin.");return;}
-    await loadCloudConfig();buildFields();$("editor").classList.add("open");
-  }catch(e){alert("Admin login failed. Check your email and password.");}
-}
-async function adminLogout(){try{await auth.signOut();$("editor").classList.remove("open");alert("Admin logged out.");}catch(e){alert("Could not log out. Please try again.");}}
+function adminLogin(){let pin=prompt("Enter your Admin PIN");if(pin===null)return;if(pin!==adminPassword){alert("Incorrect Admin PIN.");return}buildFields();$("editor").classList.add("open")}
 function toggleEditor(){$("editor").classList.toggle("open")}
 function applyTheme(){document.documentElement.style.setProperty("--accent",$("themeAccent")?.value||"#ff4fa3");document.documentElement.style.setProperty("--custom-bg",$("themeBg")?.value||"#35105f");}
 
 function buildFields(){
-$("occasionName").value=occasionName;$("occasionTag").value=occasionTag;$("visitorPassEdit").value=visitorPassword;$("savedFavoriteLine").value=localStorage.getItem("favoritePersonLine")||"";$("welcomeVideoFile").value="";
+$("occasionName").value=occasionName;$("occasionTag").value=occasionTag;$("visitorPassEdit").value=visitorPassword;$("adminPassEdit").value=adminPassword;$("savedFavoriteLine").value=localStorage.getItem("favoritePersonLine")||"";$("welcomeVideoFile").value="";
 $("themeAccent").value=localStorage.getItem("dreamAccent")||"#ff4fa3";$("themeBg").value=localStorage.getItem("dreamBg")||"#35105f";
 let host=$("fields");host.replaceChildren();for(let i=0;i<4;i++){let title=document.createElement("label");title.textContent=`Slide ${i+1} title`;let ti=document.createElement("input");ti.id="t"+i;ti.value=slides[i][0];let msg=document.createElement("label");msg.textContent=`Slide ${i+1} message`;let ta=document.createElement("textarea");ta.id="m"+i;ta.value=slides[i][1];let music=document.createElement("label");music.textContent=`Slide ${i+1} music file`;let au=document.createElement("input");au.type="file";au.accept="audio/*";au.id="a"+i;host.append(title,ti,msg,ta,music,au);if(i>=2){let pl=document.createElement("label");pl.textContent=`Slide ${i+1} photos (select multiple)`;let ph=document.createElement("input");ph.type="file";ph.accept="image/*";ph.multiple=true;ph.id="p"+i;host.append(pl,ph)}}}
 async function save(){try{
-if(!auth.currentUser||auth.currentUser.uid!==ADMIN_UID){alert("Admin login is required to save changes.");return;}
 occasionName=$("occasionName").value.trim()||"Special Day";occasionTag=$("occasionTag").value.trim()||"A little journey for you";
-visitorPassword=$("visitorPassEdit").value.trim()||"08012007";
-localStorage.setItem("dreamOccasion",occasionName);localStorage.setItem("dreamTag",occasionTag);localStorage.setItem("dreamVisitorPass",visitorPassword);
+visitorPassword=$("visitorPassEdit").value.trim()||"08012007";adminPassword=$("adminPassEdit").value.trim()||"2468";
+localStorage.setItem("dreamOccasion",occasionName);localStorage.setItem("dreamTag",occasionTag);localStorage.setItem("dreamVisitorPass",visitorPassword);localStorage.setItem("dreamAdminPass",adminPassword);
 localStorage.setItem("dreamAccent",$("themeAccent").value);localStorage.setItem("dreamBg",$("themeBg").value);applyTheme();
 const welcomeFile=$("welcomeVideoFile").files[0];if(welcomeFile)await put("videos","welcome",welcomeFile);
-for(let i=0;i<4;i++){slides[i]=[$("t"+i).value||defaults[i][0],$("m"+i).value||defaults[i][1]];let a=$("a"+i).files[0];if(a)await put("audio","a"+i,a);if(i>=2){let p=Array.from($("p"+i).files||[]);if(p.length)await put("photos","p"+i,p)}}letter=$("letterEdit").value||defaultLetter;localStorage.setItem("dreamSlides",JSON.stringify(slides));localStorage.setItem("dreamLetter",letter);
-await cloudDoc.set({occasionName,occasionTag,slides,letter,accent:$("themeAccent").value,bg:$("themeBg").value,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
-$("editor").classList.remove("open");render();alert("Saved to Firebase cloud. Text and settings are available across devices. Media files still remain on this device until Storage upload is added.")}catch(e){alert("Could not save to cloud. Check your connection and Firestore Rules.")}}
+for(let i=0;i<4;i++){slides[i]=[$("t"+i).value||defaults[i][0],$("m"+i).value||defaults[i][1]];let a=$("a"+i).files[0];if(a)await put("audio","a"+i,a);if(i>=2){let p=Array.from($("p"+i).files||[]);if(p.length)await put("photos","p"+i,p)}}letter=$("letterEdit").value||defaultLetter;localStorage.setItem("dreamSlides",JSON.stringify(slides));localStorage.setItem("dreamLetter",letter);if(window.cloudSave){await window.cloudSave({occasionName,occasionTag,visitorPassword,slides,letter,accent:$("themeAccent").value,bg:$("themeBg").value,favoritePersonLine:localStorage.getItem("favoritePersonLine")||""});} $("editor").classList.remove("open");render();alert(window.cloudSave?"Saved and synced to other devices!":"Saved on this device. Cloud connection is not ready yet.")}catch(e){alert("Could not save. Browser storage may be unavailable.")}}
 
 async function init(){try{await dbopen()}catch(e){}try{
 occasionName=localStorage.getItem("dreamOccasion")||"Special Day";occasionTag=localStorage.getItem("dreamTag")||"A little journey for you";
-visitorPassword=localStorage.getItem("dreamVisitorPass")||"08012007";localStorage.removeItem("dreamAdminPass");
+visitorPassword=localStorage.getItem("dreamVisitorPass")||"08012007";adminPassword=localStorage.getItem("dreamAdminPass")||"2468";
 if(localStorage.getItem("dreamAccent"))document.documentElement.style.setProperty("--accent",localStorage.getItem("dreamAccent"));
 if(localStorage.getItem("dreamBg"))document.documentElement.style.setProperty("--custom-bg",localStorage.getItem("dreamBg"));
 let s=JSON.parse(localStorage.getItem("dreamSlides"));if(Array.isArray(s)&&s.length===4)slides=s;found=new Set();localStorage.removeItem("dreamFound");letter=localStorage.getItem("dreamLetter")||defaultLetter}catch(e){}buildFields();$("letterEdit").value=letter;$("savedFavoriteLine").value=localStorage.getItem("favoritePersonLine")||"";lineSent=false;$("favoriteLine").value="";$("favoriteLine").disabled=false;$("sendLine").disabled=false;$("sendLine").textContent="Send your little line ✨";$("audio").volume=Number($("volumeControl").value);render()}
-async function loadCloudConfig(){
-  const snap=await cloudDoc.get();if(!snap.exists)return;const d=snap.data();
-  if(typeof d.occasionName==="string")occasionName=d.occasionName;
-  if(typeof d.occasionTag==="string")occasionTag=d.occasionTag;
-  if(Array.isArray(d.slides)&&d.slides.length===4&&d.slides.every(x=>Array.isArray(x)&&x.length===2))slides=d.slides;
-  if(typeof d.letter==="string")letter=d.letter;
-  if(typeof d.accent==="string")document.documentElement.style.setProperty("--accent",d.accent);
-  if(typeof d.bg==="string")document.documentElement.style.setProperty("--custom-bg",d.bg);
-  localStorage.setItem("dreamOccasion",occasionName);localStorage.setItem("dreamTag",occasionTag);localStorage.setItem("dreamSlides",JSON.stringify(slides));localStorage.setItem("dreamLetter",letter);
-  if(d.accent)localStorage.setItem("dreamAccent",d.accent);if(d.bg)localStorage.setItem("dreamBg",d.bg);
-}
-cloudDoc.onSnapshot(snap=>{if(!snap.exists)return;const d=snap.data();if(typeof d.occasionName==="string")occasionName=d.occasionName;if(typeof d.occasionTag==="string")occasionTag=d.occasionTag;if(Array.isArray(d.slides)&&d.slides.length===4)slides=d.slides;if(typeof d.letter==="string")letter=d.letter;if(d.accent)document.documentElement.style.setProperty("--accent",d.accent);if(d.bg)document.documentElement.style.setProperty("--custom-bg",d.bg);if(!$("editor").classList.contains("open")){render();}});
 init();
 const c=$("sky"),ctx=c.getContext("2d");let w,h,stars=[],reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
 function size(){let d=Math.min(devicePixelRatio||1,2);w=c.width=innerWidth*d;h=c.height=innerHeight*d;c.style.width=innerWidth+"px";c.style.height=innerHeight+"px";stars=Array.from({length:innerWidth<520?150:280},()=>({x:Math.random()*w,y:Math.random()*h,r:Math.random()*1.5+.3,a:Math.random()*6,s:.006+Math.random()*.012}))}
@@ -319,5 +286,104 @@ let comet={x:0,y:0,t:0};
 function frame(){ctx.clearRect(0,0,w,h);stars.forEach(p=>{p.a+=p.s;ctx.fillStyle=`rgba(255,240,255,${.2+.8*(Math.sin(p.a)+1)/2})`;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill()});if(!reduced){comet.t+=1;if(comet.t>220){comet.t=0;comet.x=Math.random()*w*.75;comet.y=Math.random()*h*.45}if(comet.t<28){ctx.save();ctx.strokeStyle=`rgba(255,220,248,${1-comet.t/28})`;ctx.lineWidth=2;ctx.shadowBlur=14;ctx.shadowColor="#ffb9e7";ctx.beginPath();ctx.moveTo(comet.x,comet.y);ctx.lineTo(comet.x-comet.t*5,comet.y+comet.t*2);ctx.stroke();ctx.restore()}requestAnimationFrame(frame)}}
 size();frame();addEventListener("resize",()=>{size();if(reduced)frame()});
 </script>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js";
+import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBQ5v7lHCmL0Xq0WIA7p3cHIiJ847sPOcU",
+  authDomain: "special-day-magic.firebaseapp.com",
+  projectId: "special-day-magic",
+  storageBucket: "special-day-magic.firebasestorage.app",
+  messagingSenderId: "190817023798",
+  appId: "1:190817023798:web:05cc1b673a76a331bee597",
+  measurementId: "G-E95M40JHY0"
+};
+
+try {
+  const app = initializeApp(firebaseConfig);
+  const cloudDb = getFirestore(app);
+  const siteRef = doc(cloudDb, "siteConfig", "main");
+  let applyingRemote = false;
+  let firstSnapshot = true;
+
+  window.cloudSave = async (data) => {
+    if (applyingRemote) return;
+    await setDoc(siteRef, {
+      occasionName: data.occasionName,
+      occasionTag: data.occasionTag,
+      visitorPassword: data.visitorPassword,
+      slides: data.slides,
+      letter: data.letter,
+      accent: data.accent,
+      bg: data.bg,
+      favoritePersonLine: data.favoritePersonLine || "",
+      updatedAt: Date.now()
+    });
+  };
+
+  onSnapshot(siteRef, (snapshot) => {
+    if (!snapshot.exists()) return;
+    const data = snapshot.data();
+    const remoteVersion = JSON.stringify([
+      data.occasionName, data.occasionTag, data.visitorPassword,
+      data.slides, data.letter, data.accent, data.bg, data.favoritePersonLine
+    ]);
+    const localVersion = JSON.stringify([
+      localStorage.getItem("dreamOccasion") || "Special Day",
+      localStorage.getItem("dreamTag") || "A little journey for you",
+      localStorage.getItem("dreamVisitorPass") || "08012007",
+      JSON.parse(localStorage.getItem("dreamSlides") || "null"),
+      localStorage.getItem("dreamLetter") || "",
+      localStorage.getItem("dreamAccent") || "#ff4fa3",
+      localStorage.getItem("dreamBg") || "#35105f",
+      localStorage.getItem("favoritePersonLine") || ""
+    ]);
+
+    if (firstSnapshot) {
+      firstSnapshot = false;
+      // The first visit imports the saved cloud version into this device.
+      applyingRemote = true;
+      localStorage.setItem("dreamOccasion", data.occasionName || "Special Day");
+      localStorage.setItem("dreamTag", data.occasionTag || "A little journey for you");
+      localStorage.setItem("dreamVisitorPass", data.visitorPassword || "08012007");
+      if (Array.isArray(data.slides) && data.slides.length === 4)
+        localStorage.setItem("dreamSlides", JSON.stringify(data.slides));
+      if (typeof data.letter === "string") localStorage.setItem("dreamLetter", data.letter);
+      if (data.accent) localStorage.setItem("dreamAccent", data.accent);
+      if (data.bg) localStorage.setItem("dreamBg", data.bg);
+      if (typeof data.favoritePersonLine === "string")
+        localStorage.setItem("favoritePersonLine", data.favoritePersonLine);
+      applyingRemote = false;
+      if (remoteVersion !== localVersion) location.reload();
+      return;
+    }
+
+    if (remoteVersion !== localVersion) {
+      applyingRemote = true;
+      localStorage.setItem("dreamOccasion", data.occasionName || "Special Day");
+      localStorage.setItem("dreamTag", data.occasionTag || "A little journey for you");
+      localStorage.setItem("dreamVisitorPass", data.visitorPassword || "08012007");
+      if (Array.isArray(data.slides) && data.slides.length === 4)
+        localStorage.setItem("dreamSlides", JSON.stringify(data.slides));
+      if (typeof data.letter === "string") localStorage.setItem("dreamLetter", data.letter);
+      if (data.accent) localStorage.setItem("dreamAccent", data.accent);
+      if (data.bg) localStorage.setItem("dreamBg", data.bg);
+      if (typeof data.favoritePersonLine === "string")
+        localStorage.setItem("favoritePersonLine", data.favoritePersonLine);
+      applyingRemote = false;
+      location.reload();
+    }
+  }, (error) => {
+    console.error("Firebase sync error:", error);
+    window.cloudSave = null;
+  });
+} catch (error) {
+  console.error("Firebase initialization error:", error);
+  window.cloudSave = null;
+}
+</script>
+
 </body>
 </html>
