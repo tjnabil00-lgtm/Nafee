@@ -172,6 +172,23 @@ body{background:linear-gradient(180deg,#101b48 0%,#263d78 42%,#76528e 78%,#d58aa
 <p class="small">Choose an MP4 or another browser-supported video. It starts muted automatically; the visitor can turn sound on in the video controls. It uploads to Firebase Storage and plays on every device.</p>
 <label for="themeAccent">Button / highlight colour</label><input id="themeAccent" type="color" value="#ff4fa3">
 <label for="themeBg">Background base colour</label><input id="themeBg" type="color" value="#35105f">
+<h3 style="margin:20px 0 4px;color:#ffe1f1;font-weight:normal">✨ Website texts — everything below is editable</h3>
+<p class="small">Gate screen, buttons, task card, gift box and all wording on the page. Changes sync to all devices.</p>
+<label for="xGateEyebrow">Gate top small text</label><input id="xGateEyebrow">
+<label for="xGateTitle">Gate big title</label><input id="xGateTitle">
+<label for="xGateSub">Gate subtitle</label><input id="xGateSub">
+<label for="xUnlockBtn">Unlock button text</label><input id="xUnlockBtn">
+<label for="xPassPlaceholder">Password box placeholder</label><input id="xPassPlaceholder">
+<label for="xRibbon">Ribbon text above slides</label><input id="xRibbon">
+<label for="xTaskIcon">Task card icon (emoji)</label><input id="xTaskIcon">
+<label for="xTaskPrompt">Task card heading</label><input id="xTaskPrompt">
+<label for="xFavPlaceholder">Favorite-line box placeholder</label><input id="xFavPlaceholder">
+<label for="xSendBtn">Send button text</label><input id="xSendBtn">
+<label for="xGiftIcon">Gift box icon (emoji)</label><input id="xGiftIcon">
+<label for="xGiftHint">Gift hint text</label><input id="xGiftHint">
+<label for="xGiftReveal">Gift opened message</label><textarea id="xGiftReveal" rows="2"></textarea>
+<label for="xLetterBtn">Love letter button text</label><input id="xLetterBtn">
+<label for="xHint">Bottom hint text</label><input id="xHint">
 </div>
 <div id="fields"></div><hr style="border:0;border-top:1px solid #ffffff25;margin:24px 0"><h2>💌 Slide 4 Love Letter</h2><label for="letterEdit">Love letter text</label><textarea id="letterEdit" style="min-height:150px"></textarea><p id="saveStatus" class="small" style="color:#ffd7ee;min-height:20px;margin-top:10px" aria-live="polite"></p><div class="edit-actions"><button onclick="save()">Save changes</button><button class="secondary" onclick="toggleEditor()">Close</button></div></div></div>
 <script>
@@ -199,6 +216,8 @@ Your secret well-wisher 💗`;
 let slides=defaults.map(x=>[...x]),step=0,unlocked=false,opened=false,found=new Set(),letter=defaultLetter;
 let db,photoUrls=[],albumIndex=0,timer=null,audioUrl=null,currentTrack=-1,musicIntent=false,lineSent=false;
 let cloudMedia={audio:[null,null,null,null],photos:{},welcomeVideo:null};
+const textsDefaults={gateEyebrow:"✨ A special-day surprise made with love ✨",gateTitle:"A Little Surprise Is Waiting ✨",gateSub:"Enter the secret code and step into your own little wonderland.",unlockBtn:"Unlock the magic ✨",passPlaceholder:"Enter password",ribbon:"✦ A LITTLE MAGIC FOR YOU ✦",taskIcon:"💌",taskPrompt:"Some line for your favorite person.",favPlaceholder:"Write a little line from your heart...",sendBtn:"Send your little line ✨",giftIcon:"🎁",giftHint:"Tap the gift to reveal a special surprise!",giftReveal:"🎉 A little gift of happiness, hugs and wonderful memories is yours!",letterBtn:"💌 Open your love letter",hint:"A little universe for birthdays, anniversaries, friendship and every special day. 💗"};
+let siteTexts={...textsDefaults};
 let visitorPassword="08012007",adminPassword="2468",occasionName="Special Day",occasionTag="A little journey for you";
 const $=id=>document.getElementById(id);
 function dbopen(){return new Promise((res,rej)=>{let r=indexedDB.open("DreamAlbumStore",1);r.onupgradeneeded=()=>{let d=r.result;if(!d.objectStoreNames.contains("audio"))d.createObjectStore("audio");if(!d.objectStoreNames.contains("photos"))d.createObjectStore("photos");if(!d.objectStoreNames.contains("videos"))d.createObjectStore("videos")};r.onsuccess=()=>{db=r.result;res()};r.onerror=()=>rej(r.error)})}
@@ -255,11 +274,16 @@ window.applyCloudConfigToPage = function(data) {
       localStorage.setItem("dreamMedia", JSON.stringify(cloudMedia));
       if (unlocked && typeof album === "function") album();
     }
+    if (data.texts && typeof data.texts === "object") {
+      ["gateEyebrow","gateTitle","gateSub","unlockBtn","passPlaceholder","ribbon","taskIcon","taskPrompt","favPlaceholder","sendBtn","giftIcon","giftHint","giftReveal","letterBtn","hint"].forEach(k=>{const v=data.texts[k];if(typeof v==="string"&&v.trim())siteTexts[k]=v;});
+      localStorage.setItem("dreamTexts", JSON.stringify(siteTexts));
+      if (typeof applySiteTexts === "function") applySiteTexts();
+    }
     document.documentElement.style.setProperty("--accent", data.accent || "#ff4fa3");
     document.documentElement.style.setProperty("--custom-bg", data.bg || "#35105f");
-    // Don't clobber the admin's unsaved edits while the editor is open.
+    // Refresh admin fields from cloud without overwriting fields the admin is editing.
+    if (typeof refreshFieldsFromCloud === "function") refreshFieldsFromCloud();
     const editorOpen = document.getElementById("editor")?.classList.contains("open");
-    if (!editorOpen && typeof buildFields === "function") buildFields();
     if (!editorOpen && typeof render === "function") render();
   } catch (err) {
     console.error("Could not apply cloud settings:", err);
@@ -282,7 +306,7 @@ function closePhoto(e){if(e)e.stopPropagation();$("photoLightbox").classList.rem
 function loveBlast(){let layer=document.createElement("div");layer.className="love-blast";document.body.append(layer);let icons=["💗","💖","💕","💘","✨","🌸","❤️","💞"];for(let i=0;i<64;i++){let h=document.createElement("span");h.className="blast-heart";h.textContent=icons[i%icons.length];h.style.setProperty("--dx",(Math.random()*innerWidth-innerWidth/2)+"px");h.style.setProperty("--dy",(Math.random()*innerHeight-innerHeight/2)+"px");h.style.setProperty("--rot",(Math.random()*540-270)+"deg");h.style.setProperty("--dur",(1.8+Math.random()*2.2)+"s");layer.append(h)}setTimeout(()=>layer.remove(),4400)}
 function finalAurora(){let layer=document.createElement("div");layer.className="final-aurora";layer.innerHTML='<div class="aurora-ring"></div><div class="aurora-stars">✦　✧　⋆　♡　✧</div><div class="aurora-caption">A little universe, made just for you 💖</div>';document.body.append(layer);setTimeout(()=>layer.remove(),6200)}
 $("giftBox").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openGift()}});
-function openGift(){if(opened)return;opened=true;$("giftBox").classList.add("gift-opened");$("giftHint").textContent="Your surprise is here! 💖";$("giftReveal").textContent="🎉 A little gift of happiness, hugs and wonderful memories is yours!";$("next").disabled=false;magic();confettiBurst(75);album()}
+function openGift(){if(opened)return;opened=true;$("giftBox").classList.add("gift-opened");$("giftHint").textContent="Your surprise is here! 💖";$("giftReveal").textContent=siteTexts.giftReveal||"🎉 A little gift of happiness, hugs and wonderful memories is yours!";$("next").disabled=false;magic();confettiBurst(75);album()}
 function move(n){if(n>0&&step===0&&!lineSent){$("taskThanks").textContent="Write your line and press Send before going next. 💗";$("favoriteLine").focus();return}if(n>0&&step===2&&!opened){$("giftReveal").textContent="Open the gift box first to see your photos. 🎁";return}if(step===3)return;step=Math.min(3,step+n);opened=false;render();$("panel").classList.remove("anim-0","anim-1","anim-2","anim-3");void $("panel").offsetWidth;$("panel").classList.add("anim-"+step);magic();if(unlocked)play(step,musicIntent)}
 async function showWelcomeVideo(){
   const screen=$("welcomeVideoScreen");const video=$("welcomeVideo");
@@ -308,17 +332,55 @@ function continueFromWelcome(){
   $("welcomeVideoScreen").classList.add("hide");
 }
 function normPass(v){const t=String(v===undefined||v===null?"":v).trim();return /^\d+$/.test(t)?t.replace(/^0+(?=\d)/,""):t}
-function unlock(){const typed=String($("pass").value||"").trim();if(typed&&(normPass(typed)===normPass(visitorPassword)||normPass(typed)===normPass("08012007"))){unlocked=true;lineSent=false;$("favoriteLine").value="";$("favoriteLine").disabled=false;$("sendLine").disabled=false;$("sendLine").textContent="Send your little line ✨";$("taskThanks").textContent="";$("gate").classList.add("gate-leave");setTimeout(()=>$("gate").classList.add("hide"),850);render();showWelcomeVideo();$("panel").classList.add("login-arrive");setTimeout(()=>$("panel").classList.remove("login-arrive"),1500);magic();confettiBurst(55);musicIntent=true;startBirthdayMusic();play(0,true)}else $("err").textContent="That password is not correct. Try again."}
+function unlock(){const typed=String($("pass").value||"").trim();if(typed&&(normPass(typed)===normPass(visitorPassword)||normPass(typed)===normPass("08012007"))){unlocked=true;lineSent=false;$("favoriteLine").value="";$("favoriteLine").disabled=false;$("sendLine").disabled=false;$("sendLine").textContent=siteTexts.sendBtn||"Send your little line ✨";$("taskThanks").textContent="";$("gate").classList.add("gate-leave");setTimeout(()=>$("gate").classList.add("hide"),850);render();showWelcomeVideo();$("panel").classList.add("login-arrive");setTimeout(()=>$("panel").classList.remove("login-arrive"),1500);magic();confettiBurst(55);musicIntent=true;startBirthdayMusic();play(0,true)}else $("err").textContent="That password is not correct. Try again."}
 $("pass").addEventListener("keydown",e=>{if(e.key==="Enter")unlock()});
 function openLetter(){$("letterCopy").textContent=letter;$("letterModal").classList.add("open")}
 function closeLetter(){$("letterModal").classList.remove("open")}
 function adminLogin(){let pin=prompt("Enter your Admin PIN");if(pin===null)return;if(normPass(pin)!==normPass(adminPassword)&&normPass(pin)!==normPass("2468")){alert("Incorrect Admin PIN.");return}buildFields();$("editor").classList.add("open")}
 function toggleEditor(){$("editor").classList.toggle("open")}
 function applyTheme(){document.documentElement.style.setProperty("--accent",$("themeAccent")?.value||"#ff4fa3");document.documentElement.style.setProperty("--custom-bg",$("themeBg")?.value||"#35105f");}
+function applySiteTexts(){
+  const q=sel=>document.querySelector(sel);
+  const setT=(el,v)=>{if(el&&typeof v==="string"&&v.trim())el.textContent=v};
+  setT(q(".gatebox .eyebrow"),siteTexts.gateEyebrow);
+  setT(q(".gatebox h1"),siteTexts.gateTitle);
+  setT(q(".gatebox .small"),siteTexts.gateSub);
+  setT(q(".gatebox button"),siteTexts.unlockBtn);
+  setT(q(".birthday-ribbon"),siteTexts.ribbon);
+  setT(q(".task-icon"),siteTexts.taskIcon);
+  setT(q(".task-prompt"),siteTexts.taskPrompt);
+  const ta=$("favoriteLine");if(ta&&siteTexts.favPlaceholder&&siteTexts.favPlaceholder.trim())ta.placeholder=siteTexts.favPlaceholder;
+  const sb=$("sendLine");if(sb&&!lineSent&&siteTexts.sendBtn&&siteTexts.sendBtn.trim())sb.textContent=siteTexts.sendBtn;
+  const ps=$("pass");if(ps&&siteTexts.passPlaceholder&&siteTexts.passPlaceholder.trim())ps.placeholder=siteTexts.passPlaceholder;
+  setT($("giftBox"),siteTexts.giftIcon);
+  if(!opened)setT($("giftHint"),siteTexts.giftHint);
+  if(opened)setT($("giftReveal"),siteTexts.giftReveal);
+  setT($("letterButton"),siteTexts.letterBtn);
+  setT($("hint"),siteTexts.hint);
+}
 
+function markDirty(e){if(e.target&&e.target.id)e.target.dataset.dirty="1"}
+let __dirtyInit=false;
+function initDirtyTracking(){if(__dirtyInit)return;__dirtyInit=true;const ed=document.getElementById("editor");if(ed)ed.addEventListener("input",markDirty)}
+function refreshFieldsFromCloud(){
+  const ed=document.getElementById("editor");const open=ed&&ed.classList.contains("open");
+  if(!open){if(typeof buildFields==="function")buildFields();return}
+  const setIfClean=(id,val)=>{const el=document.getElementById(id);if(el&&!el.dataset.dirty)el.value=val};
+  setIfClean("occasionName",occasionName);setIfClean("occasionTag",occasionTag);
+  setIfClean("visitorPassEdit",visitorPassword);setIfClean("adminPassEdit",adminPassword);
+  setIfClean("themeAccent",localStorage.getItem("dreamAccent")||"#ff4fa3");
+  setIfClean("themeBg",localStorage.getItem("dreamBg")||"#35105f");
+  setIfClean("savedFavoriteLine",localStorage.getItem("favoritePersonLine")||"");
+  setIfClean("letterEdit",letter);
+  setIfClean("xGateEyebrow",siteTexts.gateEyebrow);setIfClean("xGateTitle",siteTexts.gateTitle);setIfClean("xGateSub",siteTexts.gateSub);setIfClean("xUnlockBtn",siteTexts.unlockBtn);setIfClean("xPassPlaceholder",siteTexts.passPlaceholder);setIfClean("xRibbon",siteTexts.ribbon);setIfClean("xTaskIcon",siteTexts.taskIcon);setIfClean("xTaskPrompt",siteTexts.taskPrompt);setIfClean("xFavPlaceholder",siteTexts.favPlaceholder);setIfClean("xSendBtn",siteTexts.sendBtn);setIfClean("xGiftIcon",siteTexts.giftIcon);setIfClean("xGiftHint",siteTexts.giftHint);setIfClean("xGiftReveal",siteTexts.giftReveal);setIfClean("xLetterBtn",siteTexts.letterBtn);setIfClean("xHint",siteTexts.hint);
+  for(let i=0;i<4;i++){setIfClean("t"+i,slides[i][0]);setIfClean("m"+i,slides[i][1])}
+}
 function buildFields(){
 $("occasionName").value=occasionName;$("occasionTag").value=occasionTag;$("visitorPassEdit").value=visitorPassword;$("adminPassEdit").value=adminPassword;$("savedFavoriteLine").value=localStorage.getItem("favoritePersonLine")||"";$("welcomeVideoFile").value="";
 $("themeAccent").value=localStorage.getItem("dreamAccent")||"#ff4fa3";$("themeBg").value=localStorage.getItem("dreamBg")||"#35105f";
+const setX=(id,v)=>{const el=$(id);if(el)el.value=v||""};
+setX("xGateEyebrow",siteTexts.gateEyebrow);setX("xGateTitle",siteTexts.gateTitle);setX("xGateSub",siteTexts.gateSub);setX("xUnlockBtn",siteTexts.unlockBtn);setX("xPassPlaceholder",siteTexts.passPlaceholder);setX("xRibbon",siteTexts.ribbon);setX("xTaskIcon",siteTexts.taskIcon);setX("xTaskPrompt",siteTexts.taskPrompt);setX("xFavPlaceholder",siteTexts.favPlaceholder);setX("xSendBtn",siteTexts.sendBtn);setX("xGiftIcon",siteTexts.giftIcon);setX("xGiftHint",siteTexts.giftHint);setX("xGiftReveal",siteTexts.giftReveal);setX("xLetterBtn",siteTexts.letterBtn);setX("xHint",siteTexts.hint);
+["occasionName","occasionTag","visitorPassEdit","adminPassEdit","themeAccent","themeBg","savedFavoriteLine","letterEdit","xGateEyebrow","xGateTitle","xGateSub","xUnlockBtn","xPassPlaceholder","xRibbon","xTaskIcon","xTaskPrompt","xFavPlaceholder","xSendBtn","xGiftIcon","xGiftHint","xGiftReveal","xLetterBtn","xHint"].forEach(id=>{const el=$(id);if(el)delete el.dataset.dirty});initDirtyTracking();
 let host=$("fields");host.replaceChildren();for(let i=0;i<4;i++){let title=document.createElement("label");title.textContent=`Slide ${i+1} title`;let ti=document.createElement("input");ti.id="t"+i;ti.value=slides[i][0];let msg=document.createElement("label");msg.textContent=`Slide ${i+1} message`;let ta=document.createElement("textarea");ta.id="m"+i;ta.value=slides[i][1];let music=document.createElement("label");music.textContent=`Slide ${i+1} music file`;let au=document.createElement("input");au.type="file";au.accept="audio/*";au.id="a"+i;host.append(title,ti,msg,ta,music,au);if(i>=2){let pl=document.createElement("label");pl.textContent=`Slide ${i+1} photos (select multiple)`;let ph=document.createElement("input");ph.type="file";ph.accept="image/*";ph.multiple=true;ph.id="p"+i;host.append(pl,ph)}}}
 function setSaveStatus(msg){const el=document.getElementById("saveStatus");if(el)el.textContent=msg||""}
 function mediaExt(file){const n=(file&&file.name)||"";const m=n.match(/\.([a-z0-9]{1,5})$/i);if(m)return "."+m[1].toLowerCase();const t=((file&&file.type)||"").toLowerCase();if(t.indexOf("audio/mp4")>-1||t.indexOf("x-m4a")>-1)return ".m4a";if(t.indexOf("audio/")===0)return ".mp3";if(t.indexOf("webm")>-1)return ".webm";if(t.indexOf("video/")===0)return ".mp4";if(t.indexOf("png")>-1)return ".png";if(t.indexOf("image/")===0)return ".jpg";return ""}
@@ -328,6 +390,9 @@ visitorPassword=$("visitorPassEdit").value.trim()||"08012007";adminPassword=$("a
 localStorage.setItem("dreamOccasion",occasionName);localStorage.setItem("dreamTag",occasionTag);localStorage.setItem("dreamVisitorPass",visitorPassword);localStorage.setItem("dreamAdminPass",adminPassword);
 localStorage.setItem("dreamAccent",$("themeAccent").value);localStorage.setItem("dreamBg",$("themeBg").value);applyTheme();
 const favLine=localStorage.getItem("favoritePersonLine")||"";
+const readX=(id,dv)=>{const el=$(id);const v=el?el.value.trim():"";return v||dv};
+siteTexts={gateEyebrow:readX("xGateEyebrow",textsDefaults.gateEyebrow),gateTitle:readX("xGateTitle",textsDefaults.gateTitle),gateSub:readX("xGateSub",textsDefaults.gateSub),unlockBtn:readX("xUnlockBtn",textsDefaults.unlockBtn),passPlaceholder:readX("xPassPlaceholder",textsDefaults.passPlaceholder),ribbon:readX("xRibbon",textsDefaults.ribbon),taskIcon:readX("xTaskIcon",textsDefaults.taskIcon),taskPrompt:readX("xTaskPrompt",textsDefaults.taskPrompt),favPlaceholder:readX("xFavPlaceholder",textsDefaults.favPlaceholder),sendBtn:readX("xSendBtn",textsDefaults.sendBtn),giftIcon:readX("xGiftIcon",textsDefaults.giftIcon),giftHint:readX("xGiftHint",textsDefaults.giftHint),giftReveal:readX("xGiftReveal",textsDefaults.giftReveal),letterBtn:readX("xLetterBtn",textsDefaults.letterBtn),hint:readX("xHint",textsDefaults.hint)};
+localStorage.setItem("dreamTexts",JSON.stringify(siteTexts));applySiteTexts();
 const hasMedia=(()=>{const w=$("welcomeVideoFile");if(w&&w.files&&w.files[0])return true;for(let i=0;i<4;i++){const a=$("a"+i);if(a&&a.files&&a.files[0])return true;const pp=$("p"+i);if(pp&&pp.files&&pp.files.length)return true}return false})();
 let mediaFailures=0;
 if(hasMedia){setSaveStatus("Connecting to Cloudinary…");for(let wi=0;typeof window.uploadMediaFile!=="function"&&wi<16;wi++)await new Promise(r=>setTimeout(r,250))}
@@ -337,7 +402,7 @@ if(welcomeFile){await put("videos","welcome",welcomeFile);try{cloudMedia.welcome
 for(let i=0;i<4;i++){slides[i]=[$("t"+i).value||defaults[i][0],$("m"+i).value||defaults[i][1]];const aFile=$("a"+i)?$("a"+i).files[0]:null;if(aFile){await put("audio","a"+i,aFile);try{cloudMedia.audio[i]=await uploadToCloud(aFile,"media/audio/slide"+i+mediaExt(aFile),"slide "+(i+1)+" music")}catch(e){console.error("Audio upload failed:",e);mediaFailures++}}if(i>=2){const pFiles=$("p"+i)?Array.from($("p"+i).files||[]):[];if(pFiles.length){await put("photos","p"+i,pFiles);try{const urls=[];for(let k=0;k<pFiles.length;k++)urls.push(await uploadToCloud(pFiles[k],"media/photos/slide"+i+"-"+k+mediaExt(pFiles[k]),"slide "+(i+1)+" photo "+(k+1)));cloudMedia.photos[i]=urls}catch(e){console.error("Photo upload failed:",e);mediaFailures++}}}}
 letter=$("letterEdit").value||defaultLetter;localStorage.setItem("dreamSlides",JSON.stringify(slides));localStorage.setItem("dreamLetter",letter);localStorage.setItem("dreamMedia",JSON.stringify(cloudMedia));
 setSaveStatus("Saving settings…");
-let cloudOk=false;for(let w=0;typeof window.cloudSave==="undefined"&&w<16;w++)await new Promise(r=>setTimeout(r,250));if(window.cloudSave){try{await window.cloudSave({occasionName,occasionTag,visitorPassword,adminPassword,slides,letter,accent:$("themeAccent").value,bg:$("themeBg").value,favoritePersonLine:favLine,media:cloudMedia});cloudOk=true}catch(err){console.error("Cloud sync failed:",err);window.cloudSyncError=err?.message||String(err)}} $("editor").classList.remove("open");render();
+let cloudOk=false;for(let w=0;typeof window.cloudSave==="undefined"&&w<16;w++)await new Promise(r=>setTimeout(r,250));if(window.cloudSave){try{await window.cloudSave({occasionName,occasionTag,visitorPassword,adminPassword,slides,letter,accent:$("themeAccent").value,bg:$("themeBg").value,favoritePersonLine:favLine,media:cloudMedia,texts:siteTexts});cloudOk=true}catch(err){console.error("Cloud sync failed:",err);window.cloudSyncError=err?.message||String(err)}} $("editor").classList.remove("open");render();
 if(cloudOk&&mediaFailures===0)alert("Saved and synced to all devices! ✨ (text, music, photos and video included)");
 else if(cloudOk)alert("Settings synced, but "+mediaFailures+" media file(s) failed to upload. Please check your Cloudinary upload preset (must be Unsigned mode, named specialday) and try again.");
 else if(window.cloudSave)alert("Saved on this device, but cloud sync failed. Check your Firebase Firestore rules (they must allow read and write) and your internet connection.");
@@ -349,7 +414,7 @@ occasionName=localStorage.getItem("dreamOccasion")||"Special Day";occasionTag=lo
 visitorPassword=localStorage.getItem("dreamVisitorPass")||"08012007";adminPassword=localStorage.getItem("dreamAdminPass")||"2468";
 if(localStorage.getItem("dreamAccent"))document.documentElement.style.setProperty("--accent",localStorage.getItem("dreamAccent"));
 if(localStorage.getItem("dreamBg"))document.documentElement.style.setProperty("--custom-bg",localStorage.getItem("dreamBg"));
-let s=JSON.parse(localStorage.getItem("dreamSlides"));if(Array.isArray(s)&&s.length===4)slides=s;found=new Set();localStorage.removeItem("dreamFound");letter=localStorage.getItem("dreamLetter")||defaultLetter;try{let cm=JSON.parse(localStorage.getItem("dreamMedia"));if(cm&&typeof cm==="object"){if(Array.isArray(cm.audio))cloudMedia.audio=cm.audio.slice(0,4);if(cm.photos&&typeof cm.photos==="object")cloudMedia.photos=cm.photos;if(cm.welcomeVideo)cloudMedia.welcomeVideo=cm.welcomeVideo}}catch(e2){}}catch(e){}buildFields();$("letterEdit").value=letter;$("savedFavoriteLine").value=localStorage.getItem("favoritePersonLine")||"";lineSent=false;$("favoriteLine").value="";$("favoriteLine").disabled=false;$("sendLine").disabled=false;$("sendLine").textContent="Send your little line ✨";$("audio").volume=Number($("volumeControl").value);render()}
+let s=JSON.parse(localStorage.getItem("dreamSlides"));if(Array.isArray(s)&&s.length===4)slides=s;found=new Set();localStorage.removeItem("dreamFound");letter=localStorage.getItem("dreamLetter")||defaultLetter;try{let cm=JSON.parse(localStorage.getItem("dreamMedia"));if(cm&&typeof cm==="object"){if(Array.isArray(cm.audio))cloudMedia.audio=cm.audio.slice(0,4);if(cm.photos&&typeof cm.photos==="object")cloudMedia.photos=cm.photos;if(cm.welcomeVideo)cloudMedia.welcomeVideo=cm.welcomeVideo}}catch(e2){}}catch(e){}try{let tx=JSON.parse(localStorage.getItem("dreamTexts"));if(tx&&typeof tx==="object"){for(let k in textsDefaults)if(typeof tx[k]==="string"&&tx[k].trim())siteTexts[k]=tx[k]}}catch(e3){}buildFields();$("letterEdit").value=letter;$("savedFavoriteLine").value=localStorage.getItem("favoritePersonLine")||"";lineSent=false;$("favoriteLine").value="";$("favoriteLine").disabled=false;$("sendLine").disabled=false;$("sendLine").textContent=siteTexts.sendBtn||"Send your little line ✨";$("audio").volume=Number($("volumeControl").value);applySiteTexts();render()}
 init();
 const c=$("sky"),ctx=c.getContext("2d");let w,h,stars=[],reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
 function size(){let d=Math.min(devicePixelRatio||1,2);w=c.width=innerWidth*d;h=c.height=innerHeight*d;c.style.width=innerWidth+"px";c.style.height=innerHeight+"px";stars=Array.from({length:innerWidth<520?150:280},()=>({x:Math.random()*w,y:Math.random()*h,r:Math.random()*1.5+.3,a:Math.random()*6,s:.006+Math.random()*.012}))}
@@ -418,6 +483,13 @@ const unpackSlides = value => {
   const db = getFirestore(app);
   const ref = doc(db, "siteConfig", "main");
 
+  const TEXT_KEYS = ["gateEyebrow","gateTitle","gateSub","unlockBtn","passPlaceholder","ribbon","taskIcon","taskPrompt","favPlaceholder","sendBtn","giftIcon","giftHint","giftReveal","letterBtn","hint"];
+  const normalizeTexts = t => {
+    const out = {};
+    for (const k of TEXT_KEYS) out[k] = (t && typeof t[k] === "string") ? t[k] : "";
+    return out;
+  };
+
   const normalizeMedia = m => ({
     audio: [0,1,2,3].map(i => (m && Array.isArray(m.audio) && m.audio[i]) || ""),
     photos: Object.fromEntries(Object.entries((m && m.photos) || {}).map(([k,v]) => [k, Array.isArray(v) ? v.filter(Boolean) : []])),
@@ -440,6 +512,7 @@ const unpackSlides = value => {
         bg:data.bg || "#35105f",
         favoritePersonLine:data.favoritePersonLine || "",
         media:normalizeMedia(data.media),
+        texts:normalizeTexts(data.texts),
         updatedAt:Date.now()
       });
     } catch (err) {
@@ -493,7 +566,8 @@ const unpackSlides = value => {
       accent:d.accent || "#ff4fa3",
       bg:d.bg || "#35105f",
       favoritePersonLine:d.favoritePersonLine || "",
-      media:normalizeMedia(d.media)
+      media:normalizeMedia(d.media),
+      texts:normalizeTexts(d.texts)
     };
     const version = JSON.stringify(config);
     if (version === lastApplied) return;
@@ -517,6 +591,6 @@ const unpackSlides = value => {
   window.cloudSyncError = error.message || String(error);
 }
 </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6fea956fece6854',t:'MTc5ODI3MzE3Ng=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6fea956fece6854',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
 </body>
 </html>
