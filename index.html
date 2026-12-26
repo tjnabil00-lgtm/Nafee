@@ -169,7 +169,7 @@ body{background:linear-gradient(180deg,#101b48 0%,#263d78 42%,#76528e 78%,#d58aa
 <textarea id="savedFavoriteLine" readonly style="min-height:90px" placeholder="No line has been sent yet."></textarea>
 <label for="welcomeVideoFile">🎬 Welcome video (plays after the visitor enters the password)</label>
 <input id="welcomeVideoFile" type="file" accept="video/*">
-<p class="small">Choose an MP4 or another browser-supported video. It starts muted automatically; the visitor can turn sound on in the video controls. It uploads to Firebase Storage and plays on every device.</p>
+<p class="small">Choose an MP4 or another browser-supported video. It starts muted automatically; the visitor can turn sound on in the video controls. It uploads to Cloudinary (free) and plays on every device.</p>
 <label for="themeAccent">Button / highlight colour</label><input id="themeAccent" type="color" value="#ff4fa3">
 <label for="themeBg">Background base colour</label><input id="themeBg" type="color" value="#35105f">
 <h3 style="margin:20px 0 4px;color:#ffe1f1;font-weight:normal">✨ Website texts — everything below is editable</h3>
@@ -179,7 +179,7 @@ body{background:linear-gradient(180deg,#101b48 0%,#263d78 42%,#76528e 78%,#d58aa
 <label for="xGateSub">Gate subtitle</label><input id="xGateSub">
 <label for="xUnlockBtn">Unlock button text</label><input id="xUnlockBtn">
 <label for="xPassPlaceholder">Password box placeholder</label><input id="xPassPlaceholder">
-<label for="xRibbon">Ribbon text above slides</label><input id="xRibbon">
+<label for="xRibbon">Ribbon text (leave default to show occasion name)</label><input id="xRibbon">
 <label for="xTaskIcon">Task card icon (emoji)</label><input id="xTaskIcon">
 <label for="xTaskPrompt">Task card heading</label><input id="xTaskPrompt">
 <label for="xFavPlaceholder">Favorite-line box placeholder</label><input id="xFavPlaceholder">
@@ -343,10 +343,11 @@ function applySiteTexts(){
   const q=sel=>document.querySelector(sel);
   const setT=(el,v)=>{if(el&&typeof v==="string"&&v.trim())el.textContent=v};
   setT(q(".gatebox .eyebrow"),siteTexts.gateEyebrow);
+  if(occasionName)document.title=occasionName;
   setT(q(".gatebox h1"),siteTexts.gateTitle);
   setT(q(".gatebox .small"),siteTexts.gateSub);
   setT(q(".gatebox button"),siteTexts.unlockBtn);
-  setT(q(".birthday-ribbon"),siteTexts.ribbon);
+  {const rb=q(".birthday-ribbon");if(rb){const custom=siteTexts.ribbon&&siteTexts.ribbon.trim()&&siteTexts.ribbon!==textsDefaults.ribbon;rb.textContent=custom?siteTexts.ribbon:("✦ "+occasionName+" ✦");}}
   setT(q(".task-icon"),siteTexts.taskIcon);
   setT(q(".task-prompt"),siteTexts.taskPrompt);
   const ta=$("favoriteLine");if(ta&&siteTexts.favPlaceholder&&siteTexts.favPlaceholder.trim())ta.placeholder=siteTexts.favPlaceholder;
@@ -592,5 +593,5 @@ const unpackSlides = value => {
 }
 </script>
 <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
-</body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6fedd2eee655a4b',t:'MTc5ODI3NTI5OQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6fedd2eee655a4b',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
