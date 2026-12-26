@@ -219,6 +219,32 @@ function updateMusic(message){let playing=!$("audio").paused||!!synthTimer;$("mu
 async function play(i,autoplay=musicIntent){currentTrack=i;let a=$("audio");a.volume=Number($("volumeControl")?.value||.65);a.pause();if(audioUrl)URL.revokeObjectURL(audioUrl);try{let blob=await get("audio","a"+i);if(!blob){if(autoplay)startBirthdayMusic();updateMusic();return}stopBirthdayMusic();audioUrl=URL.createObjectURL(blob);a.src=audioUrl;if(autoplay){await a.play();musicIntent=true;updateMusic(`Playing · Slide ${i+1}`)}else updateMusic(`Ready · Slide ${i+1}`)}catch(e){if(autoplay){startBirthdayMusic();updateMusic()}else updateMusic()}}
 async function toggleMusic(){let a=$("audio");if(!a.paused||synthTimer){a.pause();stopBirthdayMusic();musicIntent=false;updateMusic()}else{musicIntent=true;if(currentTrack!==step||!a.src)await play(step,true);else{try{await a.play();updateMusic()}catch(e){startBirthdayMusic();updateMusic()}}}}
 function render(){let [t,m]=slides[step];$("heading").textContent=t;$("panel").classList.remove("anim-0","anim-1","anim-2","anim-3");$("panel").classList.add("anim-"+step);document.querySelector("main .eyebrow").textContent="✦ "+occasionTag+" ✦";$("msg").textContent=m;$("explore").classList.toggle("hide",step!==0);$("letterArea").classList.toggle("hide",step!==3);$("giftarea").classList.toggle("hide",step!==2);$("album").classList.toggle("show",step===2&&opened);$("next").textContent="Next →";$("next").classList.toggle("hide",step===3);$("letterArea").classList.toggle("hide",step!==3);$("panel").classList.remove("final-glow");if(step===3){$("panel").classList.add("final-glow");if(!window._blastDone){window._blastDone=true;loveBlast();finalAurora()}}else window._blastDone=false;$("next").disabled=(step===0&&!lineSent)||(step===2&&!opened);$("dots").replaceChildren();slides.forEach((_,i)=>{let d=document.createElement("i");d.className="dot"+(i===step?" on":"");$("dots").append(d)});album();updateMusic()}
+window.applyCloudConfigToPage = function(data) {
+  try {
+    occasionName = data.occasionName || "Special Day";
+    occasionTag = data.occasionTag || "A little journey for you";
+    visitorPassword = data.visitorPassword || "08012007";
+    if (Array.isArray(data.slides) && data.slides.length === 4) {
+      slides = data.slides.map(x => [String(x[0] || ""), String(x[1] || "")]);
+      localStorage.setItem("dreamSlides", JSON.stringify(slides));
+    }
+    if (typeof data.letter === "string") letter = data.letter;
+    localStorage.setItem("dreamOccasion", occasionName);
+    localStorage.setItem("dreamTag", occasionTag);
+    localStorage.setItem("dreamVisitorPass", visitorPassword);
+    localStorage.setItem("dreamLetter", letter);
+    if (data.accent) localStorage.setItem("dreamAccent", data.accent);
+    if (data.bg) localStorage.setItem("dreamBg", data.bg);
+    if (typeof data.favoritePersonLine === "string") localStorage.setItem("favoritePersonLine", data.favoritePersonLine);
+    document.documentElement.style.setProperty("--accent", data.accent || "#ff4fa3");
+    document.documentElement.style.setProperty("--custom-bg", data.bg || "#35105f");
+    if (typeof buildFields === "function") buildFields();
+    if (typeof render === "function") render();
+  } catch (err) {
+    console.error("Could not apply cloud settings:", err);
+  }
+};
+
 function submitFavoriteLine(){if(!unlocked)return;const field=$("favoriteLine"),line=field.value.trim();if(!line){$("taskThanks").textContent="Please write your line before sending. 💗";field.focus();return}if(line.length<2){$("taskThanks").textContent="Write at least 2 characters first 💗";field.focus();return}localStorage.setItem("favoritePersonLine",line);$("savedFavoriteLine").value=line;lineSent=true;field.disabled=true;$("sendLine").disabled=true;$("sendLine").textContent="Added with love ✓";$("taskThanks").textContent="Your line has been added. Now you can continue! ✨";$("next").disabled=false;confettiBurst(24);magic()}
 function magic(){for(let i=0;i<18;i++){let e=document.createElement("span");e.textContent=["✧","✨","✦","♡","❀"][i%5];e.style.cssText=`position:fixed;z-index:50;left:${40+Math.random()*20}%;top:${35+Math.random()*30}%;font-size:22px;pointer-events:none;animation:pop 1.8s forwards`;document.body.append(e);setTimeout(()=>e.remove(),1900)}}
 const style=document.createElement("style");style.textContent="@keyframes pop{to{transform:translate("+ "100px,-130px) rotate(220deg) scale(1.5);opacity:0}}";document.head.append(style);
@@ -271,7 +297,7 @@ visitorPassword=$("visitorPassEdit").value.trim()||"08012007";adminPassword=$("a
 localStorage.setItem("dreamOccasion",occasionName);localStorage.setItem("dreamTag",occasionTag);localStorage.setItem("dreamVisitorPass",visitorPassword);localStorage.setItem("dreamAdminPass",adminPassword);
 localStorage.setItem("dreamAccent",$("themeAccent").value);localStorage.setItem("dreamBg",$("themeBg").value);applyTheme();
 const welcomeFile=$("welcomeVideoFile").files[0];if(welcomeFile)await put("videos","welcome",welcomeFile);
-for(let i=0;i<4;i++){slides[i]=[$("t"+i).value||defaults[i][0],$("m"+i).value||defaults[i][1]];let a=$("a"+i).files[0];if(a)await put("audio","a"+i,a);if(i>=2){let p=Array.from($("p"+i).files||[]);if(p.length)await put("photos","p"+i,p)}}letter=$("letterEdit").value||defaultLetter;localStorage.setItem("dreamSlides",JSON.stringify(slides));localStorage.setItem("dreamLetter",letter);if(!window.cloudSave)throw new Error(window.cloudSyncError||"Cloud connection is not ready. Please wait a few seconds and try again."); await window.cloudSave({occasionName,occasionTag,visitorPassword,slides,letter,accent:$("themeAccent").value,bg:$("themeBg").value,favoritePersonLine:localStorage.getItem("favoritePersonLine")||""}); $("editor").classList.remove("open");render();alert("Saved and synced to other devices!")}catch(e){console.error("Save failed:",e);alert("Save failed: "+(e?.message||"Unknown error"))}}
+for(let i=0;i<4;i++){slides[i]=[$("t"+i).value||defaults[i][0],$("m"+i).value||defaults[i][1]];let a=$("a"+i).files[0];if(a)await put("audio","a"+i,a);if(i>=2){let p=Array.from($("p"+i).files||[]);if(p.length)await put("photos","p"+i,p)}}letter=$("letterEdit").value||defaultLetter;localStorage.setItem("dreamSlides",JSON.stringify(slides));localStorage.setItem("dreamLetter",letter);if(!window.cloudSave)throw new Error(window.cloudSyncError||"Firebase connection is not ready; refresh and try again."); await window.cloudSave({occasionName,occasionTag,visitorPassword,slides,letter,accent:$("themeAccent").value,bg:$("themeBg").value,favoritePersonLine:localStorage.getItem("favoritePersonLine")||""}); $("editor").classList.remove("open");render();alert(window.cloudSave?"Saved and synced to other devices!":"Saved on this device. Cloud connection is not ready yet.")}catch(e){console.error("Save failed:",e);alert("Save failed: "+(e?.message||"Unknown error"))}}
 
 async function init(){try{await dbopen()}catch(e){}try{
 occasionName=localStorage.getItem("dreamOccasion")||"Special Day";occasionTag=localStorage.getItem("dreamTag")||"A little journey for you";
@@ -300,116 +326,70 @@ const firebaseConfig = {
   appId: "1:190817023798:web:05cc1b673a76a331bee597",
   measurementId: "G-E95M40JHY0"
 };
-
-const defaults = {
-  occasionName: "Special Day",
-  occasionTag: "A little journey for you",
-  visitorPassword: "08012007",
-  accent: "#ff4fa3",
-  bg: "#35105f",
-  letter: ""
-};
-
-function readSlides(value) {
+const unpackSlides = value => {
   if (Array.isArray(value)) return value;
   if (value && typeof value === "object") {
-    return Object.keys(value)
-      .sort((a, b) => Number(a.replace("slide", "")) - Number(b.replace("slide", "")))
-      .map(key => [value[key]?.title || "", value[key]?.message || ""]);
+    return Object.keys(value).sort((a,b)=>Number(a.replace("slide",""))-Number(b.replace("slide","")))
+      .map(k=>[value[k]?.title||"", value[k]?.message||""]);
   }
   return null;
-}
-
-function normalizedCloud(data) {
-  return {
-    occasionName: data.occasionName || defaults.occasionName,
-    occasionTag: data.occasionTag || defaults.occasionTag,
-    visitorPassword: data.visitorPassword || defaults.visitorPassword,
-    slides: readSlides(data.slides),
-    letter: typeof data.letter === "string" ? data.letter : "",
-    accent: data.accent || defaults.accent,
-    bg: data.bg || defaults.bg,
-    favoritePersonLine: data.favoritePersonLine || ""
-  };
-}
-
-function localConfig() {
-  let slides = null;
-  try { slides = JSON.parse(localStorage.getItem("dreamSlides") || "null"); } catch (_) {}
-  return {
-    occasionName: localStorage.getItem("dreamOccasion") || defaults.occasionName,
-    occasionTag: localStorage.getItem("dreamTag") || defaults.occasionTag,
-    visitorPassword: localStorage.getItem("dreamVisitorPass") || defaults.visitorPassword,
-    slides,
-    letter: localStorage.getItem("dreamLetter") || "",
-    accent: localStorage.getItem("dreamAccent") || defaults.accent,
-    bg: localStorage.getItem("dreamBg") || defaults.bg,
-    favoritePersonLine: localStorage.getItem("favoritePersonLine") || ""
-  };
-}
-
-function sameConfig(a, b) {
-  return JSON.stringify(a) === JSON.stringify(b);
-}
-
-function storeCloudConfig(data) {
-  localStorage.setItem("dreamOccasion", data.occasionName);
-  localStorage.setItem("dreamTag", data.occasionTag);
-  localStorage.setItem("dreamVisitorPass", data.visitorPassword);
-  if (Array.isArray(data.slides) && data.slides.length === 4) {
-    localStorage.setItem("dreamSlides", JSON.stringify(data.slides));
-  }
-  localStorage.setItem("dreamLetter", data.letter);
-  localStorage.setItem("dreamAccent", data.accent);
-  localStorage.setItem("dreamBg", data.bg);
-  localStorage.setItem("favoritePersonLine", data.favoritePersonLine);
-}
-
+};
 try {
   const app = initializeApp(firebaseConfig);
-  const cloudDb = getFirestore(app);
-  const siteRef = doc(cloudDb, "siteConfig", "main");
+  const db = getFirestore(app);
+  const ref = doc(db, "siteConfig", "main");
 
-  window.cloudSave = async (data) => {
-    const payload = {
-      occasionName: data.occasionName || defaults.occasionName,
-      occasionTag: data.occasionTag || defaults.occasionTag,
-      visitorPassword: data.visitorPassword || defaults.visitorPassword,
-      slides: Object.fromEntries((data.slides || []).map((slide, index) => [
-        "slide" + index,
-        { title: slide?.[0] || "", message: slide?.[1] || "" }
-      ])),
-      letter: data.letter || "",
-      accent: data.accent || defaults.accent,
-      bg: data.bg || defaults.bg,
-      favoritePersonLine: data.favoritePersonLine || "",
-      updatedAt: Date.now()
-    };
-    await setDoc(siteRef, payload);
+  window.cloudSave = async data => {
+    const slides = Object.fromEntries((data.slides || []).map((x,i)=>[
+      "slide"+i, {title:x?.[0]||"", message:x?.[1]||""}
+    ]));
+    await setDoc(ref, {
+      occasionName:data.occasionName || "Special Day",
+      occasionTag:data.occasionTag || "A little journey for you",
+      visitorPassword:data.visitorPassword || "08012007",
+      slides,
+      letter:data.letter || "",
+      accent:data.accent || "#ff4fa3",
+      bg:data.bg || "#35105f",
+      favoritePersonLine:data.favoritePersonLine || "",
+      updatedAt:Date.now()
+    });
     return true;
   };
 
-  onSnapshot(siteRef, (snapshot) => {
+  let lastApplied = "";
+  onSnapshot(ref, snapshot => {
     if (!snapshot.exists()) return;
-    const remote = normalizedCloud(snapshot.data());
-    const local = localConfig();
-    if (!sameConfig(remote, local)) {
-      storeCloudConfig(remote);
-      // Reload makes the existing page initialize all of its original variables
-      // from the newly synchronized values without changing its design or login.
-      location.reload();
+    const d = snapshot.data();
+    const config = {
+      occasionName:d.occasionName || "Special Day",
+      occasionTag:d.occasionTag || "A little journey for you",
+      visitorPassword:d.visitorPassword || "08012007",
+      slides:unpackSlides(d.slides),
+      letter:typeof d.letter === "string" ? d.letter : "",
+      accent:d.accent || "#ff4fa3",
+      bg:d.bg || "#35105f",
+      favoritePersonLine:d.favoritePersonLine || ""
+    };
+    const version = JSON.stringify(config);
+    if (version === lastApplied) return;
+    lastApplied = version;
+    if (typeof window.applyCloudConfigToPage === "function") {
+      window.applyCloudConfigToPage(config);
+    } else {
+      // Classic script may still be initializing; retry once it has loaded.
+      setTimeout(() => window.applyCloudConfigToPage?.(config), 300);
     }
-  }, (error) => {
-    console.error("Firebase sync error:", error);
+  }, error => {
+    console.error("Firestore listener failed:", error);
     window.cloudSave = null;
     window.cloudSyncError = error.message || String(error);
   });
 } catch (error) {
-  console.error("Firebase initialization error:", error);
+  console.error("Firebase setup failed:", error);
   window.cloudSave = null;
   window.cloudSyncError = error.message || String(error);
 }
 </script>
-
 </body>
 </html>
