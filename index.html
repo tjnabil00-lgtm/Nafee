@@ -265,63 +265,13 @@ function buildFields(){
 $("occasionName").value=occasionName;$("occasionTag").value=occasionTag;$("visitorPassEdit").value=visitorPassword;$("adminPassEdit").value=adminPassword;$("savedFavoriteLine").value=localStorage.getItem("favoritePersonLine")||"";$("welcomeVideoFile").value="";
 $("themeAccent").value=localStorage.getItem("dreamAccent")||"#ff4fa3";$("themeBg").value=localStorage.getItem("dreamBg")||"#35105f";
 let host=$("fields");host.replaceChildren();for(let i=0;i<4;i++){let title=document.createElement("label");title.textContent=`Slide ${i+1} title`;let ti=document.createElement("input");ti.id="t"+i;ti.value=slides[i][0];let msg=document.createElement("label");msg.textContent=`Slide ${i+1} message`;let ta=document.createElement("textarea");ta.id="m"+i;ta.value=slides[i][1];let music=document.createElement("label");music.textContent=`Slide ${i+1} music file`;let au=document.createElement("input");au.type="file";au.accept="audio/*";au.id="a"+i;host.append(title,ti,msg,ta,music,au);if(i>=2){let pl=document.createElement("label");pl.textContent=`Slide ${i+1} photos (select multiple)`;let ph=document.createElement("input");ph.type="file";ph.accept="image/*";ph.multiple=true;ph.id="p"+i;host.append(pl,ph)}}}
-async function save(){
-  try {
-    occasionName=$("occasionName").value.trim()||"Special Day";
-    occasionTag=$("occasionTag").value.trim()||"A little journey for you";
-    visitorPassword=$("visitorPassEdit").value.trim()||"08012007";
-    adminPassword=$("adminPassEdit").value.trim()||"2468";
-    slides=[];
-    for(let i=0;i<4;i++){
-      slides[i]=[$("t"+i).value||defaults[i][0],$("m"+i).value||defaults[i][1]];
-    }
-    letter=$("letterEdit").value||defaultLetter;
-
-    // Cloud save is the source of truth; it must succeed before showing success.
-    if(typeof window.cloudSave!=="function") {
-      throw new Error("Cloud connection is not ready. Refresh the page and try again.");
-    }
-    await window.cloudSave({
-      occasionName, occasionTag, visitorPassword, slides, letter,
-      accent:$("themeAccent").value, bg:$("themeBg").value,
-      favoritePersonLine:$("savedFavoriteLine").value||""
-    });
-
-    // Local browser storage is only a cache. A blocked localStorage must not
-    // prevent the Firestore save from succeeding.
-    const safeSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(err){console.warn("Local cache unavailable:",err)}};
-    safeSet("dreamOccasion",occasionName); safeSet("dreamTag",occasionTag);
-    safeSet("dreamVisitorPass",visitorPassword); safeSet("dreamAdminPass",adminPassword);
-    safeSet("dreamAccent",$("themeAccent").value); safeSet("dreamBg",$("themeBg").value);
-    safeSet("dreamSlides",JSON.stringify(slides)); safeSet("dreamLetter",letter);
-    safeSet("favoritePersonLine",$("savedFavoriteLine").value||"");
-    applyTheme();
-
-    // Keep existing local media behavior where browser storage is available.
-    try {
-      const welcomeFile=$("welcomeVideoFile").files[0];
-      if(welcomeFile) await put("videos","welcome",welcomeFile);
-      for(let i=0;i<4;i++){
-        const a=$("a"+i).files[0];
-        if(a) await put("audio","a"+i,a);
-        if(i>=2){
-          const photos=Array.from($("p"+i).files||[]);
-          if(photos.length) await put("photos","p"+i,photos);
-        }
-      }
-    } catch(mediaError) {
-      console.warn("Local media could not be saved on this device:",mediaError);
-      alert("Text and settings synced. Some selected media could not be saved on this device.");
-    }
-
-    $("editor").classList.remove("open");
-    render();
-    alert("Saved and synced to all visitors' devices!");
-  } catch(e) {
-    console.error("Save failed:",e);
-    alert("Save failed: "+(e && e.message ? e.message : "Please check your internet and Firestore rules, then try again."));
-  }
-}
+async function save(){try{
+occasionName=$("occasionName").value.trim()||"Special Day";occasionTag=$("occasionTag").value.trim()||"A little journey for you";
+visitorPassword=$("visitorPassEdit").value.trim()||"08012007";adminPassword=$("adminPassEdit").value.trim()||"2468";
+localStorage.setItem("dreamOccasion",occasionName);localStorage.setItem("dreamTag",occasionTag);localStorage.setItem("dreamVisitorPass",visitorPassword);localStorage.setItem("dreamAdminPass",adminPassword);
+localStorage.setItem("dreamAccent",$("themeAccent").value);localStorage.setItem("dreamBg",$("themeBg").value);applyTheme();
+const welcomeFile=$("welcomeVideoFile").files[0];if(welcomeFile)await put("videos","welcome",welcomeFile);
+for(let i=0;i<4;i++){slides[i]=[$("t"+i).value||defaults[i][0],$("m"+i).value||defaults[i][1]];let a=$("a"+i).files[0];if(a)await put("audio","a"+i,a);if(i>=2){let p=Array.from($("p"+i).files||[]);if(p.length)await put("photos","p"+i,p)}}letter=$("letterEdit").value||defaultLetter;localStorage.setItem("dreamSlides",JSON.stringify(slides));localStorage.setItem("dreamLetter",letter);if(window.cloudSave){await window.cloudSave({occasionName,occasionTag,visitorPassword,slides,letter,accent:$("themeAccent").value,bg:$("themeBg").value,favoritePersonLine:localStorage.getItem("favoritePersonLine")||""});} $("editor").classList.remove("open");render();alert(window.cloudSave?"Saved and synced to other devices!":"Saved on this device. Cloud connection is not ready yet.")}catch(e){console.error("Save failed:",e);alert("Save failed: "+(e?.message||"Unknown error"))}}
 
 async function init(){try{await dbopen()}catch(e){}try{
 occasionName=localStorage.getItem("dreamOccasion")||"Special Day";occasionTag=localStorage.getItem("dreamTag")||"A little journey for you";
@@ -357,8 +307,14 @@ try {
   const siteRef = doc(cloudDb, "siteConfig", "main");
   let applyingRemote = false;
   let firstSnapshot = true;
-  const safeGet = (key) => { try { return localStorage.getItem(key); } catch (e) { console.warn("Local cache unavailable:", e); return null; } };
-  const safeSet = (key, value) => { try { localStorage.setItem(key, value); } catch (e) { console.warn("Local cache unavailable:", e); } };
+  const unpackSlides = (value) => {
+    if (Array.isArray(value)) return value; // backward compatibility
+    if (value && typeof value === "object") {
+      return Object.keys(value).sort((a,b) => Number(a.replace("slide","")) - Number(b.replace("slide","")))
+        .map(key => [value[key]?.title || "", value[key]?.message || ""]);
+    }
+    return null;
+  };
 
   window.cloudSave = async (data) => {
     if (applyingRemote) return;
@@ -366,7 +322,7 @@ try {
       occasionName: data.occasionName,
       occasionTag: data.occasionTag,
       visitorPassword: data.visitorPassword,
-      slides: data.slides,
+      slides: Object.fromEntries((data.slides || []).map((slide, index) => ["slide" + index, { title: slide[0] || "", message: slide[1] || "" }])),
       letter: data.letter,
       accent: data.accent,
       bg: data.bg,
@@ -380,52 +336,54 @@ try {
     const data = snapshot.data();
     const remoteVersion = JSON.stringify([
       data.occasionName, data.occasionTag, data.visitorPassword,
-      data.slides, data.letter, data.accent, data.bg, data.favoritePersonLine
+      unpackSlides(data.slides), data.letter, data.accent, data.bg, data.favoritePersonLine
     ]);
     const localVersion = JSON.stringify([
-      safeGet("dreamOccasion") || "Special Day",
-      safeGet("dreamTag") || "A little journey for you",
-      safeGet("dreamVisitorPass") || "08012007",
-      JSON.parse(safeGet("dreamSlides") || "null"),
-      safeGet("dreamLetter") || "",
-      safeGet("dreamAccent") || "#ff4fa3",
-      safeGet("dreamBg") || "#35105f",
-      safeGet("favoritePersonLine") || ""
+      localStorage.getItem("dreamOccasion") || "Special Day",
+      localStorage.getItem("dreamTag") || "A little journey for you",
+      localStorage.getItem("dreamVisitorPass") || "08012007",
+      JSON.parse(localStorage.getItem("dreamSlides") || "null"),
+      localStorage.getItem("dreamLetter") || "",
+      localStorage.getItem("dreamAccent") || "#ff4fa3",
+      localStorage.getItem("dreamBg") || "#35105f",
+      localStorage.getItem("favoritePersonLine") || ""
     ]);
 
     if (firstSnapshot) {
       firstSnapshot = false;
       // The first visit imports the saved cloud version into this device.
       applyingRemote = true;
-      safeSet("dreamOccasion", data.occasionName || "Special Day");
-      safeSet("dreamTag", data.occasionTag || "A little journey for you");
-      safeSet("dreamVisitorPass", data.visitorPassword || "08012007");
-      if (Array.isArray(data.slides) && data.slides.length === 4)
-        safeSet("dreamSlides", JSON.stringify(data.slides));
-      if (typeof data.letter === "string") safeSet("dreamLetter", data.letter);
-      if (data.accent) safeSet("dreamAccent", data.accent);
-      if (data.bg) safeSet("dreamBg", data.bg);
+      localStorage.setItem("dreamOccasion", data.occasionName || "Special Day");
+      localStorage.setItem("dreamTag", data.occasionTag || "A little journey for you");
+      localStorage.setItem("dreamVisitorPass", data.visitorPassword || "08012007");
+      const cloudSlides = unpackSlides(data.slides);
+      if (Array.isArray(cloudSlides) && cloudSlides.length === 4)
+        localStorage.setItem("dreamSlides", JSON.stringify(cloudSlides));
+      if (typeof data.letter === "string") localStorage.setItem("dreamLetter", data.letter);
+      if (data.accent) localStorage.setItem("dreamAccent", data.accent);
+      if (data.bg) localStorage.setItem("dreamBg", data.bg);
       if (typeof data.favoritePersonLine === "string")
-        safeSet("favoritePersonLine", data.favoritePersonLine);
+        localStorage.setItem("favoritePersonLine", data.favoritePersonLine);
       applyingRemote = false;
-      if (remoteVersion !== localVersion && safeGet("dreamOccasion") === (data.occasionName || "Special Day")) location.reload();
+      if (remoteVersion !== localVersion) location.reload();
       return;
     }
 
     if (remoteVersion !== localVersion) {
       applyingRemote = true;
-      safeSet("dreamOccasion", data.occasionName || "Special Day");
-      safeSet("dreamTag", data.occasionTag || "A little journey for you");
-      safeSet("dreamVisitorPass", data.visitorPassword || "08012007");
-      if (Array.isArray(data.slides) && data.slides.length === 4)
-        safeSet("dreamSlides", JSON.stringify(data.slides));
-      if (typeof data.letter === "string") safeSet("dreamLetter", data.letter);
-      if (data.accent) safeSet("dreamAccent", data.accent);
-      if (data.bg) safeSet("dreamBg", data.bg);
+      localStorage.setItem("dreamOccasion", data.occasionName || "Special Day");
+      localStorage.setItem("dreamTag", data.occasionTag || "A little journey for you");
+      localStorage.setItem("dreamVisitorPass", data.visitorPassword || "08012007");
+      const cloudSlides = unpackSlides(data.slides);
+      if (Array.isArray(cloudSlides) && cloudSlides.length === 4)
+        localStorage.setItem("dreamSlides", JSON.stringify(cloudSlides));
+      if (typeof data.letter === "string") localStorage.setItem("dreamLetter", data.letter);
+      if (data.accent) localStorage.setItem("dreamAccent", data.accent);
+      if (data.bg) localStorage.setItem("dreamBg", data.bg);
       if (typeof data.favoritePersonLine === "string")
-        safeSet("favoritePersonLine", data.favoritePersonLine);
+        localStorage.setItem("favoritePersonLine", data.favoritePersonLine);
       applyingRemote = false;
-      if (safeGet("dreamOccasion") === (data.occasionName || "Special Day")) location.reload();
+      location.reload();
     }
   }, (error) => {
     console.error("Firebase sync error:", error);
