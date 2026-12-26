@@ -481,7 +481,7 @@ const unpackSlides = value => {
     const config = {
       occasionName:d.occasionName || "Special Day",
       occasionTag:d.occasionTag || "A little journey for you",
-      visitorPassword:String(d.visitorPassword || "08012007").trim(),
+      visitorPassword:String(d.visitorPassword || "2007").trim(),
       adminPassword:String(d.adminPassword || "2468").trim(),
       slides:unpackSlides(d.slides),
       letter:typeof d.letter === "string" ? d.letter : "",
